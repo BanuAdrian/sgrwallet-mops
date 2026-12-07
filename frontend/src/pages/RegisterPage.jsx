@@ -35,28 +35,28 @@ function RegisterPage() {
     <main className="auth-layout">
       <section className="auth-panel">
         <p className="eyebrow">SGRWallet</p>
-        <h1>Create an account</h1>
-        <p className="muted">Start managing your vouchers in one place.</p>
+        <h1>Creează un cont</h1>
+        <p className="muted">Gestionează-ți toate bonurile SGR într-un singur loc.</p>
         <form onSubmit={submit} className="form-card">
           {error && <p className="error">{error}</p>}
           <label>
-            Email
+            E-mail
             <input type="email" required value={form.email}
               onChange={(event) => setForm({ ...form, email: event.target.value })} />
           </label>
           <label>
-            Password
+            Parolă
             <input type="password" minLength="8" required value={form.password}
               onChange={(event) => setForm({ ...form, password: event.target.value })} />
           </label>
           <label>
-            Confirm password
+            Confirmă parola
             <input type="password" minLength="8" required value={form.confirmPassword}
               onChange={(event) => setForm({ ...form, confirmPassword: event.target.value })} />
           </label>
-          <button disabled={loading}>{loading ? 'Creating...' : 'Create account'}</button>
+          <button disabled={loading}>{loading ? 'Se creează contul...' : 'Creează contul'}</button>
         </form>
-        <p className="switch-link">Already registered? <Link to="/">Sign in</Link></p>
+        <p className="switch-link">Ai deja cont? <Link to="/">Autentifică-te</Link></p>
       </section>
     </main>
   );

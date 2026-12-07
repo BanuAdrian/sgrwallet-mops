@@ -20,7 +20,7 @@ function LoginPage() {
       localStorage.setItem('sgr_email', data.email);
       navigate('/dashboard');
     } catch (error) {
-      setError(error.response?.data?.message || 'Email sau parolă incorectă.');
+      setError(error.response?.data?.message || 'Adresa de e-mail sau parola sunt incorecte.');
     } finally {
       setLoading(false);
     }
@@ -30,23 +30,23 @@ function LoginPage() {
     <main className="auth-layout">
       <section className="auth-panel">
         <p className="eyebrow">SGRWallet</p>
-        <h1>Welcome back</h1>
-        <p className="muted">Sign in to manage your deposit-return vouchers.</p>
+        <h1>Bine ai revenit</h1>
+        <p className="muted">Autentifică-te pentru a-ți gestiona bonurile SGR.</p>
         <form onSubmit={submit} className="form-card">
           {error && <p className="error">{error}</p>}
           <label>
-            Email
+            E-mail
             <input type="email" required value={form.email}
               onChange={(event) => setForm({ ...form, email: event.target.value })} />
           </label>
           <label>
-            Password
+            Parolă
             <input type="password" required value={form.password}
               onChange={(event) => setForm({ ...form, password: event.target.value })} />
           </label>
-          <button disabled={loading}>{loading ? 'Signing in...' : 'Sign in'}</button>
+          <button disabled={loading}>{loading ? 'Se autentifică...' : 'Autentificare'}</button>
         </form>
-        <p className="switch-link">No account? <Link to="/register">Create one</Link></p>
+        <p className="switch-link">Nu ai cont? <Link to="/register">Creează unul</Link></p>
       </section>
     </main>
   );
