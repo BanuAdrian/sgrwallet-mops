@@ -1,17 +1,20 @@
 import Barcode from 'react-barcode';
 import PropTypes from 'prop-types';
 
-function VoucherList({ vouchers, onMarkUsed, pendingVoucherId }) {
-  const availableBalance = vouchers.reduce(
-    (total, voucher) => voucher.used ? total : total + Number(voucher.amount),
-    0
-  );
-
+function VoucherList({ vouchers, onMarkUsed, pendingVoucherId, totalAmount, storeTotals }) {
   return (
     <section className="form-card voucher-list">
       <div className="voucher-list-heading">
         <h2>Bonuri salvate</h2>
-        <p aria-live="polite">Sold disponibil: {availableBalance.toFixed(2)} RON</p>
+        <p aria-live="polite">Sold disponibil: {Number(totalAmount).toFixed(2)} RON</p>
+      </div>
+      <div className="voucher-store-totals">
+        <h3>Total pe magazine</h3>
+        <ul aria-label="Totaluri active pe magazin">
+          {storeTotals.map(({ storeName, totalAmount: storeTotal }) => (
+            <li key={storeName}>{storeName}: {Number(storeTotal).toFixed(2)} RON</li>
+          ))}
+        </ul>
       </div>
       <ul className="voucher-items">
         {vouchers.map((voucher) => (
@@ -66,7 +69,12 @@ VoucherList.propTypes = {
     used: PropTypes.bool.isRequired
   })).isRequired,
   onMarkUsed: PropTypes.func.isRequired,
-  pendingVoucherId: PropTypes.oneOfType([PropTypes.number, PropTypes.string])
+  pendingVoucherId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+  totalAmount: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
+  storeTotals: PropTypes.arrayOf(PropTypes.shape({
+    storeName: PropTypes.string.isRequired,
+    totalAmount: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired
+  })).isRequired
 };
 
 export default VoucherList;

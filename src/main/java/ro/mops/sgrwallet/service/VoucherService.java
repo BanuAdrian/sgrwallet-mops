@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import ro.mops.sgrwallet.dto.ManualVoucherRequest;
 import ro.mops.sgrwallet.dto.VoucherResponse;
+import ro.mops.sgrwallet.dto.VoucherTotalsResponse;
 import ro.mops.sgrwallet.exception.DuplicateVoucherException;
 import ro.mops.sgrwallet.model.BusinessStore;
 import ro.mops.sgrwallet.model.User;
@@ -40,6 +41,7 @@ public class VoucherService {
     private final BusinessStoreRepository businessStoreRepository;
     private final UserRepository userRepository;
     private final Clock clock;
+    private final VoucherTotalsCalculator voucherTotalsCalculator = new VoucherTotalsCalculator();
 
     @Autowired
     public VoucherService(VoucherRepository voucherRepository,
@@ -88,6 +90,12 @@ public class VoucherService {
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public VoucherTotalsResponse getUserVoucherTotals(Long userId) {
+        List<Voucher> vouchers = voucherRepository.findByUserIdOrderByAddedDateDesc(userId);
+        return voucherTotalsCalculator.calculate(vouchers, clock.instant());
     }
 
     @Transactional

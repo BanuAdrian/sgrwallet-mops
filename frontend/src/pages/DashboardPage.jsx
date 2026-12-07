@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import VoucherList from '../components/VoucherList';
@@ -27,6 +27,7 @@ function DashboardPage() {
   });
   const [voucherSource, setVoucherSource] = useState('MANUAL');
   const [vouchers, setVouchers] = useState([]);
+  const [voucherTotals, setVoucherTotals] = useState({ totalAmount: 0, storeTotals: [] });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [image, setImage] = useState(null);
@@ -35,11 +36,18 @@ function DashboardPage() {
   const [pendingVoucherId, setPendingVoucherId] = useState(null);
   const navigate = useNavigate();
 
+  const refreshVoucherTotals = useCallback(async () => {
+    const response = await api.get('/vouchers/totals');
+    setVoucherTotals(response.data);
+  }, []);
+
   useEffect(() => {
     api.get('/vouchers')
       .then((response) => setVouchers(response.data || []))
-      .catch(() => {});
-  }, []);
+      .catch(() => setError('Bonurile nu au putut fi încărcate.'));
+    refreshVoucherTotals()
+      .catch(() => setError('Totalurile bonurilor nu au putut fi încărcate.'));
+  }, [refreshVoucherTotals]);
 
   const scanVoucher = async () => {
     if (!image) {
@@ -107,6 +115,8 @@ function DashboardPage() {
       const response = await api.post('/vouchers', { ...voucher, source: voucherSource });
       setMessage('Bonul a fost adaugat cu succes.');
       setVouchers((prev) => [response.data, ...prev]);
+      refreshVoucherTotals()
+        .catch(() => setError('Bonul a fost salvat, dar totalurile nu s-au putut actualiza.'));
       setVoucher({ storeName: '', voucherCode: '', amount: '', issuedAt: '', expiresAt: '' });
       setVoucherSource('MANUAL');
     } catch (err) {
@@ -131,6 +141,8 @@ function DashboardPage() {
         item.id === voucherId ? response.data : item
       )));
       setMessage('Bonul a fost marcat ca folosit.');
+      refreshVoucherTotals()
+        .catch(() => setError('Bonul a fost marcat ca folosit, dar totalurile nu s-au putut actualiza.'));
     } catch (err) {
       const serverMessage = err.response?.data?.message;
       setError(serverMessage || `Bonul nu a putut fi marcat ca folosit${err.response
@@ -195,13 +207,13 @@ function DashboardPage() {
           {scanPreview && <p className="success">Review the extracted values, then add the voucher.</p>}
         </section>
 
-        {vouchers.length > 0 && (
-          <VoucherList
-            vouchers={vouchers}
-            onMarkUsed={markVoucherUsed}
-            pendingVoucherId={pendingVoucherId}
-          />
-        )}
+        <VoucherList
+          vouchers={vouchers}
+          onMarkUsed={markVoucherUsed}
+          pendingVoucherId={pendingVoucherId}
+          totalAmount={voucherTotals.totalAmount}
+          storeTotals={voucherTotals.storeTotals}
+        />
 
         <Link to="/" className="switch-link">Back to login</Link>
       </section>
