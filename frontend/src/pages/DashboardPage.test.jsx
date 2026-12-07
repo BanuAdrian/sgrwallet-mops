@@ -22,6 +22,7 @@ const activeVoucher = {
 };
 
 const usedVoucher = { ...activeVoucher, used: true };
+let totalsResponse;
 
 function renderDashboard() {
   return render(
@@ -38,7 +39,15 @@ describe('DashboardPage voucher usage', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    api.get.mockResolvedValue({ data: [activeVoucher] });
+    totalsResponse = {
+      data: {
+        totalAmount: 10.5,
+        storeTotals: [{ storeName: 'Lidl', totalAmount: 10.5 }]
+      }
+    };
+    api.get.mockImplementation((path) => path === '/vouchers/totals'
+      ? Promise.resolve(totalsResponse)
+      : Promise.resolve({ data: [activeVoucher] }));
     api.patch.mockResolvedValue({ data: usedVoucher });
   });
 
@@ -51,10 +60,13 @@ describe('DashboardPage voucher usage', () => {
     expect(barcode.querySelectorAll('svg rect').length).toBeGreaterThan(0);
     expect(screen.getByText(activeVoucher.voucherCode)).toBeInTheDocument();
     expect(screen.getByText('Sold disponibil: 10.50 RON')).toBeInTheDocument();
+    expect(screen.getByText('Lidl: 10.50 RON')).toBeInTheDocument();
   });
 
   it('marks a voucher used and deducts its value from the available balance', async () => {
     renderDashboard();
+    await screen.findByText('Lidl: 10.50 RON');
+    totalsResponse = { data: { totalAmount: 0, storeTotals: [] } };
     const usedCheckbox = await screen.findByRole('checkbox', {
       name: `Marchează bonul ${activeVoucher.voucherCode} ca folosit`
     });
@@ -65,9 +77,56 @@ describe('DashboardPage voucher usage', () => {
       expect(api.patch).toHaveBeenCalledWith('/vouchers/1/used');
       expect(screen.getByText('Sold disponibil: 0.00 RON')).toBeInTheDocument();
     });
+    expect(api.get).toHaveBeenCalledWith('/vouchers/totals');
     expect(screen.getByRole('checkbox', {
       name: `Marchează bonul ${activeVoucher.voucherCode} ca folosit`
     })).toBeChecked();
+  });
+
+  it('refreshes total and per-store amounts after adding a voucher', async () => {
+    api.post.mockResolvedValue({
+      data: {
+        id: 2,
+        storeName: 'Kaufland',
+        voucherCode: 'SGR-222',
+        amount: 4,
+        used: false
+      }
+    });
+    renderDashboard();
+    await screen.findByText('Lidl: 10.50 RON');
+    totalsResponse = {
+      data: {
+        totalAmount: 14.5,
+        storeTotals: [
+          { storeName: 'Kaufland', totalAmount: 4 },
+          { storeName: 'Lidl', totalAmount: 10.5 }
+        ]
+      }
+    };
+
+    fireEvent.change(document.querySelector('input[name="storeName"]'), {
+      target: { value: 'Kaufland' }
+    });
+    fireEvent.change(document.querySelector('input[name="amount"]'), {
+      target: { value: '4' }
+    });
+    fireEvent.change(document.querySelector('input[name="issuedAt"]'), {
+      target: { value: '2026-03-15' }
+    });
+    fireEvent.change(document.querySelector('input[name="expiresAt"]'), {
+      target: { value: '2027-03-15' }
+    });
+    fireEvent.change(document.querySelector('input[name="voucherCode"]'), {
+      target: { value: 'SGR-222' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Adaugă voucher' }));
+
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/vouchers/totals');
+      expect(screen.getByText('Sold disponibil: 14.50 RON')).toBeInTheDocument();
+      expect(screen.getByText('Kaufland: 4.00 RON')).toBeInTheDocument();
+    });
   });
 
   it('fills editable confirmation fields from OCR and confirms the corrected voucher', async () => {

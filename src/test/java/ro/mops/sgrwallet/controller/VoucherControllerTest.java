@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import ro.mops.sgrwallet.dto.AuthDtos.MessageResponse;
 import ro.mops.sgrwallet.dto.ManualVoucherRequest;
 import ro.mops.sgrwallet.dto.VoucherResponse;
+import ro.mops.sgrwallet.dto.VoucherTotalsResponse;
 import ro.mops.sgrwallet.exception.DuplicateVoucherException;
 import ro.mops.sgrwallet.model.VoucherSource;
 import ro.mops.sgrwallet.service.VoucherService;
@@ -85,6 +86,21 @@ class VoucherControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals(1, response.getBody().size());
+    }
+
+    @Test
+    @DisplayName("US-06: GET /api/vouchers/totals returneaza totalul si sumele pe magazin")
+    void shouldReturnUserVoucherTotals() {
+        VoucherTotalsResponse expected = new VoucherTotalsResponse(
+                new BigDecimal("14.00"),
+                List.of(new VoucherTotalsResponse.StoreTotal("Lidl", new BigDecimal("14.00")))
+        );
+        when(voucherService.getUserVoucherTotals(1L)).thenReturn(expected);
+
+        ResponseEntity<VoucherTotalsResponse> response = voucherController.getUserVoucherTotals(1L);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(expected, response.getBody());
     }
 
     @Test
