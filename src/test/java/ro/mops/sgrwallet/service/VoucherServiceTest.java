@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import ro.mops.sgrwallet.dto.ManualVoucherRequest;
 import ro.mops.sgrwallet.dto.VoucherResponse;
+import ro.mops.sgrwallet.dto.VoucherTotalsResponse;
 import ro.mops.sgrwallet.exception.DuplicateVoucherException;
 import ro.mops.sgrwallet.model.BusinessStore;
 import ro.mops.sgrwallet.model.Role;
@@ -258,6 +259,26 @@ class VoucherServiceTest {
         assertEquals("SGR-555666", vouchers.get(0).voucherCode());
         assertEquals("Kaufland", vouchers.get(0).storeName());
         assertEquals(new BigDecimal("20.00"), vouchers.get(0).amount());
+    }
+
+    @Test
+    @DisplayName("US-06: Calculeaza totalurile pentru bonurile utilizatorului la momentul curent")
+    void shouldCalculateUserVoucherTotalsUsingCurrentTime() {
+        Long userId = 1L;
+        Voucher activeVoucher = createVoucher(false);
+        activeVoucher.setExpiryDate(Instant.parse("2026-12-31T23:59:59Z"));
+        Voucher expiredVoucher = createVoucher(false);
+        expiredVoucher.setValue(new BigDecimal("50.00"));
+        expiredVoucher.setExpiryDate(Instant.parse("2026-03-14T23:59:59Z"));
+        when(voucherRepository.findByUserIdOrderByAddedDateDesc(userId))
+                .thenReturn(java.util.List.of(activeVoucher, expiredVoucher));
+
+        VoucherTotalsResponse response = voucherService.getUserVoucherTotals(userId);
+
+        assertEquals(0, new BigDecimal("12.50").compareTo(response.totalAmount()));
+        assertEquals(1, response.storeTotals().size());
+        assertEquals("Lidl", response.storeTotals().get(0).storeName());
+        verify(voucherRepository).findByUserIdOrderByAddedDateDesc(userId);
     }
 
     @Test

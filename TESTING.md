@@ -1,6 +1,7 @@
 # Testing
 
-This document describes the testing approach used for Check-in 2.
+This document describes the testing approach used for Check-in 2 and the US-06
+implementation in Check-in 3.
 
 ## Automated test cases
 
@@ -19,7 +20,7 @@ This document describes the testing approach used for Check-in 2.
 - [Registration returns HTTP 201](src/test/java/ro/mops/sgrwallet/controller/AuthControllerTest.java#L29)
 - [Login returns the authentication response](src/test/java/ro/mops/sgrwallet/controller/AuthControllerTest.java#L40)
 
-**[`VoucherServiceTest`](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java) (13 tests)**
+**[`VoucherServiceTest`](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java) (14 tests)**
 
 - [Valid manual voucher persistence](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L55)
 - [Required voucher code validation](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L85)
@@ -29,26 +30,37 @@ This document describes the testing approach used for Check-in 2.
 - [Expired voucher rejection](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L187)
 - [Issue/expiry date ordering](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L206)
 - [Listing saved user vouchers](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L238)
-- [Marking an active voucher as used](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L264)
-- [Rejecting repeated use](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L278)
-- [Rejecting another user's voucher](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L293)
-- [Rejecting a duplicate voucher code](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L308)
-- [Rejecting a duplicate code with whitespace or different case](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L330)
+- [Marking an active voucher as used](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L286)
+- [Rejecting repeated use](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L300)
+- [Rejecting another user's voucher](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L315)
+- [Rejecting a duplicate voucher code](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L329)
+- [Rejecting a duplicate code with whitespace or different case](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L351)
+- [Calculating user totals at the current time](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L266)
 
-**[`VoucherControllerTest`](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java) (4 tests)**
+**[`VoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java) (3 tests)**
 
-- [Add voucher returns HTTP 201](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L38)
-- [List vouchers returns HTTP 200](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L68)
-- [Mark used returns HTTP 200](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L90)
-- [Duplicate voucher returns HTTP 409](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L114)
+- [Grouping active voucher amounts by store and overall](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L22)
+- [Excluding vouchers expiring at the current instant](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L43)
+- [Returning zero totals when no vouchers exist](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L54)
+
+**[`VoucherControllerTest`](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java) (5 tests)**
+
+- [Add voucher returns HTTP 201](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L41)
+- [List vouchers returns HTTP 200](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L71)
+- [Mark used returns HTTP 200](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L108)
+- [Duplicate voucher returns HTTP 409](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L130)
+- [GET voucher totals returns total and per-store amounts](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L93)
 
 ### Frontend (React / Vitest)
 
-**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (4 tests)**
+**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (5 tests)**
 
-- [Barcode rendering and available balance](frontend/src/pages/DashboardPage.test.jsx#L45)
-- [Used state and balance deduction](frontend/src/pages/DashboardPage.test.jsx#L56)
-- [OCR confirmation and editable correction](frontend/src/pages/DashboardPage.test.jsx#L73)
+- [Barcode rendering and available balance](frontend/src/pages/DashboardPage.test.jsx#L54)
+- [Used state and balance deduction](frontend/src/pages/DashboardPage.test.jsx#L66)
+- [OCR confirmation and editable correction](frontend/src/pages/DashboardPage.test.jsx#L132)
+- [Refresh after using a voucher](frontend/src/pages/DashboardPage.test.jsx#L66)
+- [Per-store totals and refresh after adding a voucher](frontend/src/pages/DashboardPage.test.jsx#L86)
+- [Expiry date calculation from manually entered issue date](frontend/src/pages/DashboardPage.test.jsx#L177)
 
 ### OCR service (Python / pytest)
 
@@ -67,7 +79,14 @@ This document describes the testing approach used for Check-in 2.
 - [Return extracted fields from scan API](ocr-service/tests/test_api.py#L18)
 
 These tests cover the acceptance criteria for US-01A, US-01B, US-04, US-16,
-US-05A, US-05B and US-08.
+US-05A, US-05B, US-08 and US-06.
+
+### US-06 TDD cycle
+
+The calculator tests were written first and initially failed because the
+calculator and response type did not exist. The implementation was then added
+to make the tests pass, followed by service, controller and dashboard tests for
+the API and acceptance criteria.
 
 ## Test tools
 
