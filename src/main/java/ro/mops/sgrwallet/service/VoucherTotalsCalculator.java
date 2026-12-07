@@ -15,7 +15,7 @@ public final class VoucherTotalsCalculator {
         Map<String, BigDecimal> totalsByStore = new TreeMap<>();
 
         for (Voucher voucher : vouchers) {
-            if (voucher.isUsed() || !voucher.getExpiryDate().isAfter(now)) {
+            if (!isActive(voucher, now)) {
                 continue;
             }
             totalsByStore.merge(
@@ -33,5 +33,9 @@ public final class VoucherTotalsCalculator {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return new VoucherTotalsResponse(totalAmount, storeTotals);
+    }
+
+    private static boolean isActive(Voucher voucher, Instant now) {
+        return !voucher.isUsed() && voucher.getExpiryDate().isAfter(now);
     }
 }
