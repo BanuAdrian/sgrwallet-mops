@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import VoucherList from '../components/VoucherList';
+
+const MonthlyVoucherChart = lazy(() => import('../components/MonthlyVoucherChart'));
 
 function calculateExpiryDate(issueDate) {
   if (!issueDate) {
@@ -27,6 +29,7 @@ function DashboardPage() {
   });
   const [voucherSource, setVoucherSource] = useState('MANUAL');
   const [vouchers, setVouchers] = useState([]);
+  const [monthlyTotals, setMonthlyTotals] = useState([]);
   const [voucherTotals, setVoucherTotals] = useState({ totalAmount: 0, storeTotals: [] });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -47,6 +50,9 @@ function DashboardPage() {
       .catch(() => setError('Bonurile nu au putut fi încărcate.'));
     refreshVoucherTotals()
       .catch(() => setError('Totalurile bonurilor nu au putut fi încărcate.'));
+    api.get('/vouchers/monthly-totals')
+      .then((response) => setMonthlyTotals(response.data || []))
+      .catch(() => setError('Graficul lunar nu a putut fi încărcat.'));
   }, [refreshVoucherTotals]);
 
   const scanVoucher = async () => {
@@ -214,6 +220,10 @@ function DashboardPage() {
           totalAmount={voucherTotals.totalAmount}
           storeTotals={voucherTotals.storeTotals}
         />
+
+        <Suspense fallback={<p>Se încarcă graficul lunar...</p>}>
+          <MonthlyVoucherChart totals={monthlyTotals} />
+        </Suspense>
 
         <Link to="/" className="switch-link">Back to login</Link>
       </section>

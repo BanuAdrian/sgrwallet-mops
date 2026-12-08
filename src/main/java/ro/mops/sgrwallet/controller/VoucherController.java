@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import ro.mops.sgrwallet.dto.ManualVoucherRequest;
+import ro.mops.sgrwallet.dto.MonthlyVoucherTotal;
 import ro.mops.sgrwallet.dto.VoucherResponse;
 import ro.mops.sgrwallet.dto.VoucherTotalsResponse;
 import ro.mops.sgrwallet.service.VoucherService;
@@ -58,6 +59,14 @@ public class VoucherController {
 
     public ResponseEntity<VoucherTotalsResponse> getUserVoucherTotals(Long userId) {
         return ResponseEntity.ok(voucherService.getUserVoucherTotals(userId));
+    }
+
+    @GetMapping("/monthly-totals")
+    public ResponseEntity<List<MonthlyVoucherTotal>> getUserMonthlyVoucherTotals(
+            Authentication authentication,
+            @RequestHeader(value = "X-User-Id", defaultValue = "1") Long fallbackUserId) {
+        Long userId = resolveUserId(authentication, fallbackUserId);
+        return ResponseEntity.ok(voucherService.getUserMonthlyVoucherTotals(userId));
     }
 
     @PatchMapping("/{voucherId}/used")

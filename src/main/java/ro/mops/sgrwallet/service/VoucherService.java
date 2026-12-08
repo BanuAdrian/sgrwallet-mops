@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import ro.mops.sgrwallet.dto.ManualVoucherRequest;
+import ro.mops.sgrwallet.dto.MonthlyVoucherTotal;
 import ro.mops.sgrwallet.dto.VoucherResponse;
 import ro.mops.sgrwallet.dto.VoucherTotalsResponse;
 import ro.mops.sgrwallet.exception.DuplicateVoucherException;
@@ -21,6 +22,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -42,6 +44,8 @@ public class VoucherService {
     private final UserRepository userRepository;
     private final Clock clock;
     private final VoucherTotalsCalculator voucherTotalsCalculator = new VoucherTotalsCalculator();
+    private final MonthlyVoucherTotalsCalculator monthlyVoucherTotalsCalculator =
+            new MonthlyVoucherTotalsCalculator();
 
     @Autowired
     public VoucherService(VoucherRepository voucherRepository,
@@ -96,6 +100,21 @@ public class VoucherService {
     public VoucherTotalsResponse getUserVoucherTotals(Long userId) {
         List<Voucher> vouchers = voucherRepository.findByUserIdOrderByAddedDateDesc(userId);
         return voucherTotalsCalculator.calculate(vouchers, clock.instant());
+    }
+
+    @Transactional(readOnly = true)
+    public List<MonthlyVoucherTotal> getUserMonthlyVoucherTotals(Long userId) {
+        YearMonth currentMonth = YearMonth.now(clock);
+        YearMonth firstMonth = currentMonth.minusMonths(11);
+        Instant startInclusive = firstMonth.atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant endExclusive = currentMonth.plusMonths(1).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        List<Voucher> vouchers = voucherRepository
+                .findByUserIdAndAddedDateGreaterThanEqualAndAddedDateLessThanOrderByAddedDateAsc(
+                        userId,
+                        startInclusive,
+                        endExclusive
+                );
+        return monthlyVoucherTotalsCalculator.calculate(vouchers, currentMonth);
     }
 
     @Transactional

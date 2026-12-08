@@ -13,6 +13,10 @@ vi.mock('../services/api', () => ({
   }
 }));
 
+vi.mock('react-chartjs-2', () => ({
+  Bar: () => <canvas />
+}));
+
 const activeVoucher = {
   id: 1,
   storeName: 'Lidl',
@@ -45,9 +49,15 @@ describe('DashboardPage voucher usage', () => {
         storeTotals: [{ storeName: 'Lidl', totalAmount: 10.5 }]
       }
     };
-    api.get.mockImplementation((path) => path === '/vouchers/totals'
-      ? Promise.resolve(totalsResponse)
-      : Promise.resolve({ data: [activeVoucher] }));
+    api.get.mockImplementation((path) => {
+      if (path === '/vouchers/totals') {
+        return Promise.resolve(totalsResponse);
+      }
+      if (path === '/vouchers/monthly-totals') {
+        return Promise.resolve({ data: [] });
+      }
+      return Promise.resolve({ data: [activeVoucher] });
+    });
     api.patch.mockResolvedValue({ data: usedVoucher });
   });
 
@@ -80,6 +90,9 @@ describe('DashboardPage voucher usage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Bonuri adăugate pe luni' }))
       .toBeInTheDocument();
+    expect(await screen.findByRole('img', {
+      name: 'Valoarea bonurilor adăugate pe luni: 2026-01: 10.50 RON'
+    })).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith('/vouchers/monthly-totals');
   });
 

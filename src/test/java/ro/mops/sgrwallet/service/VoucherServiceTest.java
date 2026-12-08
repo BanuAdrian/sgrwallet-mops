@@ -9,6 +9,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import ro.mops.sgrwallet.dto.ManualVoucherRequest;
+import ro.mops.sgrwallet.dto.MonthlyVoucherTotal;
 import ro.mops.sgrwallet.dto.VoucherResponse;
 import ro.mops.sgrwallet.dto.VoucherTotalsResponse;
 import ro.mops.sgrwallet.exception.DuplicateVoucherException;
@@ -25,6 +26,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -98,6 +100,26 @@ class VoucherServiceTest {
                 () -> voucherService.addManualVoucher(1L, request)
         );
         assertTrue(ex.getMessage().toLowerCase().contains("codul bonului"));
+    }
+
+    @Test
+    @DisplayName("US-12B: Cere istoricul din ultimele 12 luni calendaristice")
+    void shouldQueryMonthlyTotalsForLastTwelveMonths() {
+        Instant startInclusive = Instant.parse("2025-04-01T00:00:00Z");
+        Instant endExclusive = Instant.parse("2026-04-01T00:00:00Z");
+        when(voucherRepository
+                .findByUserIdAndAddedDateGreaterThanEqualAndAddedDateLessThanOrderByAddedDateAsc(
+                        7L, startInclusive, endExclusive))
+                .thenReturn(List.of());
+
+        List<MonthlyVoucherTotal> totals = voucherService.getUserMonthlyVoucherTotals(7L);
+
+        assertEquals(12, totals.size());
+        assertEquals("2025-04", totals.get(0).month());
+        assertEquals("2026-03", totals.get(11).month());
+        verify(voucherRepository)
+                .findByUserIdAndAddedDateGreaterThanEqualAndAddedDateLessThanOrderByAddedDateAsc(
+                        7L, startInclusive, endExclusive);
         verify(voucherRepository, never()).save(any());
     }
 
