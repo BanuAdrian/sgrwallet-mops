@@ -45,9 +45,15 @@ describe('DashboardPage voucher usage', () => {
         storeTotals: [{ storeName: 'Lidl', totalAmount: 10.5 }]
       }
     };
-    api.get.mockImplementation((path) => path === '/vouchers/totals'
-      ? Promise.resolve(totalsResponse)
-      : Promise.resolve({ data: [activeVoucher] }));
+    api.get.mockImplementation((path) => {
+      if (path === '/vouchers/totals') {
+        return Promise.resolve(totalsResponse);
+      }
+      if (path === '/leaderboard/monthly') {
+        return Promise.resolve({ data: [] });
+      }
+      return Promise.resolve({ data: [activeVoucher] });
+    });
     api.patch.mockResolvedValue({ data: usedVoucher });
   });
 
@@ -61,6 +67,32 @@ describe('DashboardPage voucher usage', () => {
     expect(screen.getByText(activeVoucher.voucherCode)).toBeInTheDocument();
     expect(screen.getByText('Sold disponibil: 10.50 RON')).toBeInTheDocument();
     expect(screen.getByText('Lidl: 10.50 RON')).toBeInTheDocument();
+  });
+
+  it('loads and displays the monthly leaderboard', async () => {
+    api.get.mockImplementation((path) => {
+      if (path === '/vouchers/totals') {
+        return Promise.resolve(totalsResponse);
+      }
+      if (path === '/leaderboard/monthly') {
+        return Promise.resolve({
+          data: [{
+            rank: 1,
+            displayName: 'a***@example.com',
+            totalAmount: 12.5
+          }]
+        });
+      }
+      return Promise.resolve({ data: [activeVoucher] });
+    });
+
+    renderDashboard();
+
+    expect(await screen.findByRole('heading', { name: 'Clasament lunar' }))
+      .toBeInTheDocument();
+    expect(await screen.findByText('a***@example.com')).toBeInTheDocument();
+    expect(screen.getByText('12.50 RON')).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith('/leaderboard/monthly');
   });
 
   it('marks a voucher used and deducts its value from the available balance', async () => {
