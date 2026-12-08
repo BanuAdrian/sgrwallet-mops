@@ -21,6 +21,7 @@ function VoucherList({
   onManualClick,
   pendingVoucherId,
   totalAmount,
+  totalSaved,
   storeTotals
 }) {
   const [selectedVoucher, setSelectedVoucher] = useState(null);
@@ -72,6 +73,10 @@ function VoucherList({
             {availableCount === 1 ? ' bon disponibil' : ' bonuri disponibile'}
           </p>
         </div>
+
+        <p className="wallet-total-saved">
+          Total economisit: {Number(totalSaved).toFixed(2)} RON
+        </p>
 
         {storeTotals.length > 0 && (
           <div className="wallet-store-totals" aria-label="Totaluri active pe magazin">
@@ -223,6 +228,7 @@ VoucherList.propTypes = {
   onManualClick: PropTypes.func.isRequired,
   pendingVoucherId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
   totalAmount: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
+  totalSaved: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
   storeTotals: PropTypes.arrayOf(PropTypes.shape({
     storeName: PropTypes.string.isRequired,
     totalAmount: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired

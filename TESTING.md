@@ -37,9 +37,10 @@ implementation in Check-in 3.
 - [Rejecting a duplicate code with whitespace or different case](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L351)
 - [Calculating user totals at the current time](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L266)
 
-**[`VoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java) (3 tests)**
+**[`VoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java) (4 tests)**
 
 - [Grouping active voucher amounts by store and overall](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L22)
+- [US-12A: summing all recorded vouchers for lifetime savings](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java)
 - [Excluding vouchers expiring at the current instant](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L43)
 - [Returning zero totals when no vouchers exist](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L54)
 
@@ -53,9 +54,10 @@ implementation in Check-in 3.
 
 ### Frontend (React / Vitest)
 
-**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (5 tests)**
+**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (6 tests)**
 
 - [Barcode rendering and available balance](frontend/src/pages/DashboardPage.test.jsx#L54)
+- [Lifetime savings remain separate from the available balance](frontend/src/pages/DashboardPage.test.jsx)
 - [Used state and balance deduction](frontend/src/pages/DashboardPage.test.jsx#L66)
 - [OCR confirmation and editable correction](frontend/src/pages/DashboardPage.test.jsx#L132)
 - [Refresh after using a voucher](frontend/src/pages/DashboardPage.test.jsx#L66)
@@ -81,12 +83,17 @@ implementation in Check-in 3.
 These tests cover the acceptance criteria for US-01A, US-01B, US-04, US-16,
 US-05A, US-05B, US-08 and US-06.
 
-### US-06 TDD cycle
+### US-06 and US-12A TDD cycles
 
 The calculator tests were written first and initially failed because the
 calculator and response type did not exist. The implementation was then added
 to make the tests pass, followed by service, controller and dashboard tests for
 the API and acceptance criteria.
+
+For US-12A, a calculator test first failed because the totals response did not
+include lifetime savings. The calculator now sums all recorded voucher values,
+including used and expired vouchers, while the available balance continues to
+include only active vouchers. The dashboard displays both totals separately.
 
 ## Test tools
 

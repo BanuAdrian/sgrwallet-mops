@@ -30,7 +30,11 @@ function DashboardPage() {
   const [voucherSource, setVoucherSource] = useState('MANUAL');
   const [addMode, setAddMode] = useState('MANUAL');
   const [vouchers, setVouchers] = useState([]);
-  const [voucherTotals, setVoucherTotals] = useState({ totalAmount: 0, storeTotals: [] });
+  const [voucherTotals, setVoucherTotals] = useState({
+    totalAmount: 0,
+    totalSaved: 0,
+    storeTotals: []
+  });
   const [message, setMessage] = useState('');
   const [listError, setListError] = useState('');
   const [error, setError] = useState('');
@@ -293,6 +297,7 @@ function DashboardPage() {
           onManualClick={openManualModal}
           pendingVoucherId={pendingVoucherId}
           totalAmount={voucherTotals.totalAmount}
+          totalSaved={voucherTotals.totalSaved}
           storeTotals={voucherTotals.storeTotals}
         />
 

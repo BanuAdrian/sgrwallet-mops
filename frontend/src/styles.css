@@ -301,6 +301,13 @@ p {
   font-size: 1rem;
 }
 
+.wallet-total-saved {
+  margin: 0.65rem 0 0;
+  color: #047857;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
 .wallet-store-totals {
   display: flex;
   flex-wrap: wrap;

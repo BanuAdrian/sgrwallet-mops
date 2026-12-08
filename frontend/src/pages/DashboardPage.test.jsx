@@ -42,6 +42,7 @@ describe('DashboardPage voucher usage', () => {
     totalsResponse = {
       data: {
         totalAmount: 10.5,
+        totalSaved: 10.5,
         storeTotals: [{ storeName: 'Lidl', totalAmount: 10.5 }]
       }
     };
@@ -73,10 +74,20 @@ describe('DashboardPage voucher usage', () => {
     expect(screen.queryByRole('img', { name: barcodeLabel })).not.toBeInTheDocument();
   });
 
+  it('displays lifetime savings separately from the available balance', async () => {
+    totalsResponse.data.totalSaved = 67.5;
+
+    renderDashboard();
+
+    expect(await screen.findByText('Total economisit: 67.50 RON')).toBeInTheDocument();
+    expect(screen.getByText('Sold disponibil')).toBeInTheDocument();
+    expect(document.querySelector('.wallet-balance strong')).toHaveTextContent('10.50 RON');
+  });
+
   it('marks a voucher used and deducts its value from the available balance', async () => {
     renderDashboard();
     await screen.findByText('Lidl: 10.50 RON');
-    totalsResponse = { data: { totalAmount: 0, storeTotals: [] } };
+    totalsResponse = { data: { totalAmount: 0, totalSaved: 10.5, storeTotals: [] } };
     fireEvent.click(await screen.findByRole('button', {
       name: 'Afișează bonul de la Lidl, 10.50 RON'
     }));
@@ -85,6 +96,7 @@ describe('DashboardPage voucher usage', () => {
     await waitFor(() => {
       expect(api.patch).toHaveBeenCalledWith('/vouchers/1/used');
       expect(document.querySelector('.wallet-balance strong')).toHaveTextContent('0.00 RON');
+      expect(screen.getByText('Total economisit: 10.50 RON')).toBeInTheDocument();
     });
     expect(api.get).toHaveBeenCalledWith('/vouchers/totals');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -155,6 +167,7 @@ describe('DashboardPage voucher usage', () => {
     totalsResponse = {
       data: {
         totalAmount: 14.5,
+        totalSaved: 14.5,
         storeTotals: [
           { storeName: 'Kaufland', totalAmount: 4 },
           { storeName: 'Lidl', totalAmount: 10.5 }
