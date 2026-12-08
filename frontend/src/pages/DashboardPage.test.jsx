@@ -42,6 +42,7 @@ describe('DashboardPage voucher usage', () => {
     totalsResponse = {
       data: {
         totalAmount: 10.5,
+        totalSaved: 10.5,
         storeTotals: [{ storeName: 'Lidl', totalAmount: 10.5 }]
       }
     };
@@ -75,7 +76,7 @@ describe('DashboardPage voucher usage', () => {
   it('marks a voucher used and deducts its value from the available balance', async () => {
     renderDashboard();
     await screen.findByText('Lidl: 10.50 RON');
-    totalsResponse = { data: { totalAmount: 0, storeTotals: [] } };
+    totalsResponse = { data: { totalAmount: 0, totalSaved: 10.5, storeTotals: [] } };
     const usedCheckbox = await screen.findByRole('checkbox', {
       name: `Marchează bonul ${activeVoucher.voucherCode} ca folosit`
     });
@@ -85,6 +86,7 @@ describe('DashboardPage voucher usage', () => {
     await waitFor(() => {
       expect(api.patch).toHaveBeenCalledWith('/vouchers/1/used');
       expect(screen.getByText('Sold disponibil: 0.00 RON')).toBeInTheDocument();
+      expect(screen.getByText('Total economisit: 10.50 RON')).toBeInTheDocument();
     });
     expect(api.get).toHaveBeenCalledWith('/vouchers/totals');
     expect(screen.getByRole('checkbox', {
@@ -107,6 +109,7 @@ describe('DashboardPage voucher usage', () => {
     totalsResponse = {
       data: {
         totalAmount: 14.5,
+        totalSaved: 14.5,
         storeTotals: [
           { storeName: 'Kaufland', totalAmount: 4 },
           { storeName: 'Lidl', totalAmount: 10.5 }

@@ -27,7 +27,11 @@ function DashboardPage() {
   });
   const [voucherSource, setVoucherSource] = useState('MANUAL');
   const [vouchers, setVouchers] = useState([]);
-  const [voucherTotals, setVoucherTotals] = useState({ totalAmount: 0, storeTotals: [] });
+  const [voucherTotals, setVoucherTotals] = useState({
+    totalAmount: 0,
+    totalSaved: 0,
+    storeTotals: []
+  });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [image, setImage] = useState(null);
@@ -212,6 +216,7 @@ function DashboardPage() {
           onMarkUsed={markVoucherUsed}
           pendingVoucherId={pendingVoucherId}
           totalAmount={voucherTotals.totalAmount}
+          totalSaved={voucherTotals.totalSaved}
           storeTotals={voucherTotals.storeTotals}
         />
 

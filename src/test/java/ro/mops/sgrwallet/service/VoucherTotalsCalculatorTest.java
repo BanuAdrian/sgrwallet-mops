@@ -70,6 +70,7 @@ class VoucherTotalsCalculatorTest {
         VoucherTotalsResponse result = calculator.calculate(List.of(), now);
 
         assertEquals(0, BigDecimal.ZERO.compareTo(result.totalAmount()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(result.totalSaved()));
         assertEquals(List.of(), result.storeTotals());
     }
 

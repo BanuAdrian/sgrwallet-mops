@@ -1,12 +1,13 @@
 import Barcode from 'react-barcode';
 import PropTypes from 'prop-types';
 
-function VoucherList({ vouchers, onMarkUsed, pendingVoucherId, totalAmount, storeTotals }) {
+function VoucherList({ vouchers, onMarkUsed, pendingVoucherId, totalAmount, totalSaved, storeTotals }) {
   return (
     <section className="form-card voucher-list">
       <div className="voucher-list-heading">
         <h2>Bonuri salvate</h2>
         <p aria-live="polite">Sold disponibil: {Number(totalAmount).toFixed(2)} RON</p>
+        <p>Total economisit: {Number(totalSaved).toFixed(2)} RON</p>
       </div>
       <div className="voucher-store-totals">
         <h3>Total pe magazine</h3>
@@ -71,6 +72,7 @@ VoucherList.propTypes = {
   onMarkUsed: PropTypes.func.isRequired,
   pendingVoucherId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
   totalAmount: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
+  totalSaved: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
   storeTotals: PropTypes.arrayOf(PropTypes.shape({
     storeName: PropTypes.string.isRequired,
     totalAmount: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired

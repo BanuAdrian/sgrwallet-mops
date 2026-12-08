@@ -13,8 +13,10 @@ public final class VoucherTotalsCalculator {
 
     public VoucherTotalsResponse calculate(List<Voucher> vouchers, Instant now) {
         Map<String, BigDecimal> totalsByStore = new TreeMap<>();
+        BigDecimal totalSaved = BigDecimal.ZERO;
 
         for (Voucher voucher : vouchers) {
+            totalSaved = totalSaved.add(voucher.getValue());
             if (!isActive(voucher, now)) {
                 continue;
             }
@@ -32,7 +34,7 @@ public final class VoucherTotalsCalculator {
                 .map(VoucherTotalsResponse.StoreTotal::totalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        return new VoucherTotalsResponse(totalAmount, storeTotals);
+        return new VoucherTotalsResponse(totalAmount, totalSaved, storeTotals);
     }
 
     private static boolean isActive(Voucher voucher, Instant now) {
