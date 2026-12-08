@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import VoucherList from '../components/VoucherList';
+import MonthlyLeaderboard from '../components/MonthlyLeaderboard';
 
 function calculateExpiryDate(issueDate) {
   if (!issueDate) {
@@ -28,6 +29,7 @@ function DashboardPage() {
   const [voucherSource, setVoucherSource] = useState('MANUAL');
   const [vouchers, setVouchers] = useState([]);
   const [voucherTotals, setVoucherTotals] = useState({ totalAmount: 0, storeTotals: [] });
+  const [monthlyLeaderboard, setMonthlyLeaderboard] = useState([]);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [image, setImage] = useState(null);
@@ -41,13 +43,20 @@ function DashboardPage() {
     setVoucherTotals(response.data);
   }, []);
 
+  const refreshMonthlyLeaderboard = useCallback(async () => {
+    const response = await api.get('/leaderboard/monthly');
+    setMonthlyLeaderboard(response.data || []);
+  }, []);
+
   useEffect(() => {
     api.get('/vouchers')
       .then((response) => setVouchers(response.data || []))
       .catch(() => setError('Bonurile nu au putut fi încărcate.'));
     refreshVoucherTotals()
       .catch(() => setError('Totalurile bonurilor nu au putut fi încărcate.'));
-  }, [refreshVoucherTotals]);
+    refreshMonthlyLeaderboard()
+      .catch(() => setError('Clasamentul lunar nu a putut fi încărcat.'));
+  }, [refreshMonthlyLeaderboard, refreshVoucherTotals]);
 
   const scanVoucher = async () => {
     if (!image) {
@@ -117,6 +126,8 @@ function DashboardPage() {
       setVouchers((prev) => [response.data, ...prev]);
       refreshVoucherTotals()
         .catch(() => setError('Bonul a fost salvat, dar totalurile nu s-au putut actualiza.'));
+      refreshMonthlyLeaderboard()
+        .catch(() => setError('Bonul a fost salvat, dar clasamentul nu s-a putut actualiza.'));
       setVoucher({ storeName: '', voucherCode: '', amount: '', issuedAt: '', expiresAt: '' });
       setVoucherSource('MANUAL');
     } catch (err) {
@@ -214,6 +225,8 @@ function DashboardPage() {
           totalAmount={voucherTotals.totalAmount}
           storeTotals={voucherTotals.storeTotals}
         />
+
+        <MonthlyLeaderboard entries={monthlyLeaderboard} />
 
         <Link to="/" className="switch-link">Back to login</Link>
       </section>

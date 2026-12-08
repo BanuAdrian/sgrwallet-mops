@@ -2,8 +2,10 @@ package ro.mops.sgrwallet.repository;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.test.util.ReflectionTestUtils;
 import ro.mops.sgrwallet.dto.MonthlyLeaderboardRow;
 import ro.mops.sgrwallet.model.BusinessStore;
@@ -18,16 +20,19 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @DataJpaTest(properties = {
+        "spring.datasource.url=jdbc:h2:mem:leaderboard;MODE=PostgreSQL;NON_KEYWORDS=VALUE;DB_CLOSE_DELAY=-1",
+        "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.flyway.enabled=false",
         "spring.jpa.hibernate.ddl-auto=create-drop"
 })
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 class MonthlyLeaderboardQueryTest {
 
     @Autowired
     private VoucherRepository voucherRepository;
 
     @Autowired
-    private org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager entityManager;
+    private TestEntityManager entityManager;
 
     @Test
     @DisplayName("US-13: Agreaga bonurile active ale utilizatorilor si exclude alte roluri si luni")

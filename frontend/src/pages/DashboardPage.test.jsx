@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -90,8 +90,10 @@ describe('DashboardPage voucher usage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Clasament lunar' }))
       .toBeInTheDocument();
-    expect(await screen.findByText('a***@example.com')).toBeInTheDocument();
-    expect(screen.getByText('12.50 RON')).toBeInTheDocument();
+    const leaderboard = await screen.findByRole('list', { name: 'Clasament utilizatori' });
+    const rankedEntry = within(leaderboard).getByRole('listitem');
+    expect(rankedEntry).toHaveTextContent('a***@example.com');
+    expect(rankedEntry).toHaveTextContent('12.50 RON');
     expect(api.get).toHaveBeenCalledWith('/leaderboard/monthly');
   });
 
