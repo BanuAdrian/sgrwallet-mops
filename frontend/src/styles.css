@@ -312,6 +312,120 @@ p {
   height: 16rem;
 }
 
+.monthly-leaderboard {
+  gap: 1rem;
+  padding: 1.1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 1px 2px #0f172a0b;
+}
+
+.monthly-leaderboard-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.monthly-leaderboard-heading .wallet-eyebrow {
+  margin-bottom: 0.25rem;
+}
+
+.monthly-leaderboard-heading h2 {
+  margin: 0;
+  color: #1f2937;
+  font-size: 1.2rem;
+  letter-spacing: -0.035em;
+}
+
+.monthly-leaderboard-period {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.6rem;
+  border-radius: 99px;
+  background: #f0fdf4;
+  color: #047857;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.monthly-leaderboard-list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.monthly-leaderboard-entry {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.6rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.6rem;
+  background: #f8fafc;
+}
+
+.monthly-leaderboard-rank {
+  display: grid;
+  width: 2.1rem;
+  height: 2.1rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.monthly-leaderboard-rank.rank-1 {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.monthly-leaderboard-rank.rank-2 {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.monthly-leaderboard-rank.rank-3 {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.monthly-leaderboard-name {
+  overflow: hidden;
+  color: #334155;
+  font-size: 0.88rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.monthly-leaderboard-total {
+  color: #047857;
+  font-size: 0.95rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.monthly-leaderboard-total small {
+  font-size: 0.68rem;
+}
+
+.monthly-leaderboard-empty {
+  margin: 0;
+  padding: 1rem;
+  border-radius: 0.55rem;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
 .wallet-store-totals {
   display: flex;
   flex-wrap: wrap;
@@ -790,6 +904,29 @@ p {
     min-height: 3rem;
     padding: 0.6rem 0.5rem;
     font-size: 0.78rem;
+  }
+
+  .monthly-leaderboard {
+    padding: 0.85rem;
+  }
+
+  .monthly-leaderboard-entry {
+    grid-template-columns: 2.1rem minmax(0, 1fr) auto;
+    gap: 0.55rem;
+    padding: 0.5rem;
+  }
+
+  .monthly-leaderboard-rank {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+
+  .monthly-leaderboard-name {
+    font-size: 0.8rem;
+  }
+
+  .monthly-leaderboard-total {
+    font-size: 0.82rem;
   }
 
   .wallet-voucher-list {

@@ -131,6 +131,7 @@ describe('DashboardPage voucher usage', () => {
       .toBeInTheDocument();
     const leaderboard = await screen.findByRole('list', { name: 'Clasament utilizatori' });
     const rankedEntry = within(leaderboard).getByRole('listitem');
+    expect(within(rankedEntry).getByLabelText('Locul 1')).toHaveTextContent('1');
     expect(rankedEntry).toHaveTextContent('a***@example.com');
     expect(rankedEntry).toHaveTextContent('12.50 RON');
     expect(api.get).toHaveBeenCalledWith('/leaderboard/monthly');
