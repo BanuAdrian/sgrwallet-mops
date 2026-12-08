@@ -20,7 +20,7 @@ implementation in Check-in 3.
 - [Registration returns HTTP 201](src/test/java/ro/mops/sgrwallet/controller/AuthControllerTest.java#L29)
 - [Login returns the authentication response](src/test/java/ro/mops/sgrwallet/controller/AuthControllerTest.java#L40)
 
-**[`VoucherServiceTest`](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java) (14 tests)**
+**[`VoucherServiceTest`](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java) (15 tests)**
 
 - [Valid manual voucher persistence](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L55)
 - [Required voucher code validation](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L85)
@@ -36,6 +36,7 @@ implementation in Check-in 3.
 - [Rejecting a duplicate voucher code](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L329)
 - [Rejecting a duplicate code with whitespace or different case](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L351)
 - [Calculating user totals at the current time](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L266)
+- [US-12B: querying the last twelve calendar months](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java)
 
 **[`VoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java) (3 tests)**
 
@@ -43,19 +44,25 @@ implementation in Check-in 3.
 - [Excluding vouchers expiring at the current instant](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L43)
 - [Returning zero totals when no vouchers exist](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L54)
 
-**[`VoucherControllerTest`](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java) (5 tests)**
+**[`MonthlyVoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/MonthlyVoucherTotalsCalculatorTest.java) (1 test)**
+
+- [US-12B: aggregating vouchers by added month and including empty months](src/test/java/ro/mops/sgrwallet/service/MonthlyVoucherTotalsCalculatorTest.java)
+
+**[`VoucherControllerTest`](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java) (6 tests)**
 
 - [Add voucher returns HTTP 201](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L41)
 - [List vouchers returns HTTP 200](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L71)
 - [Mark used returns HTTP 200](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L108)
 - [Duplicate voucher returns HTTP 409](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L130)
 - [GET voucher totals returns total and per-store amounts](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L93)
+- [US-12B: GET monthly voucher totals](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java)
 
 ### Frontend (React / Vitest)
 
-**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (5 tests)**
+**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (6 tests)**
 
 - [Barcode rendering and available balance](frontend/src/pages/DashboardPage.test.jsx#L54)
+- [US-12B: loading monthly totals for the chart](frontend/src/pages/DashboardPage.test.jsx)
 - [Used state and balance deduction](frontend/src/pages/DashboardPage.test.jsx#L66)
 - [OCR confirmation and editable correction](frontend/src/pages/DashboardPage.test.jsx#L132)
 - [Refresh after using a voucher](frontend/src/pages/DashboardPage.test.jsx#L66)
@@ -79,14 +86,20 @@ implementation in Check-in 3.
 - [Return extracted fields from scan API](ocr-service/tests/test_api.py#L18)
 
 These tests cover the acceptance criteria for US-01A, US-01B, US-04, US-16,
-US-05A, US-05B, US-08 and US-06.
+US-05A, US-05B, US-08, US-06 and US-12B.
 
-### US-06 TDD cycle
+### US-06 and US-12B TDD cycles
 
 The calculator tests were written first and initially failed because the
 calculator and response type did not exist. The implementation was then added
 to make the tests pass, followed by service, controller and dashboard tests for
 the API and acceptance criteria.
+
+For US-12B, the monthly aggregation and dashboard request tests were added first
+and failed before the endpoint and chart existed. The backend now returns the
+last twelve UTC calendar months based on voucher-added dates, including months
+with no vouchers. The dashboard renders the values with a lazily loaded
+Chart.js bar chart.
 
 ## Test tools
 

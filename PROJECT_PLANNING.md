@@ -65,7 +65,7 @@ Story is not yet demonstrated as finished.
 | Filtered and sorted voucher list | US-07 / `SGR-9` | Must | Open | Planned | Tests not implemented |
 | Automatic expiry | US-09 / `SGR-10` | Must | Open | Expiry calculation exists in [`DashboardPage`](frontend/src/pages/DashboardPage.jsx); complete story remains open | Date validation in [`VoucherServiceTest`](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java); dedicated story test still needed |
 | Total savings | US-12A / `SGR-11` | Should | Open | Planned | Tests not implemented |
-| Monthly chart | US-12B / `SGR-12` | Could | Open | Planned | Tests not implemented |
+| Monthly chart | US-12B / `SGR-12` | Could | Open in YouTrack; implementation ready for review | [`MonthlyVoucherTotalsCalculator`](src/main/java/ro/mops/sgrwallet/service/MonthlyVoucherTotalsCalculator.java), [`VoucherController`](src/main/java/ro/mops/sgrwallet/controller/VoucherController.java), [`MonthlyVoucherChart`](frontend/src/components/MonthlyVoucherChart.jsx) | [`MonthlyVoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/MonthlyVoucherTotalsCalculatorTest.java), [`VoucherServiceTest`](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java), [`VoucherControllerTest`](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java), [`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) |
 | Monthly ranking | US-13 / `SGR-13` | Could | Open | Planned | Tests not implemented |
 | Manager account request | US-02 / `SGR-14` | Should | Open | Planned | Tests not implemented |
 | Store account approval | US-03 / `SGR-15` | Should | Open | Planned | Tests not implemented |
