@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import VoucherList from '../components/VoucherList';
+import MonthlyLeaderboard from '../components/MonthlyLeaderboard';
 
 const MonthlyVoucherChart = lazy(() => import('../components/MonthlyVoucherChart'));
 
@@ -38,6 +39,7 @@ function DashboardPage() {
     totalSaved: 0,
     storeTotals: []
   });
+  const [monthlyLeaderboard, setMonthlyLeaderboard] = useState([]);
   const [message, setMessage] = useState('');
   const [listError, setListError] = useState('');
   const [error, setError] = useState('');
@@ -65,6 +67,11 @@ function DashboardPage() {
     setMonthlyTotals(response.data || []);
   }, []);
 
+  const refreshMonthlyLeaderboard = useCallback(async () => {
+    const response = await api.get('/leaderboard/monthly');
+    setMonthlyLeaderboard(response.data || []);
+  }, []);
+
   useEffect(() => {
     api.get('/vouchers')
       .then((response) => setVouchers(response.data || []))
@@ -73,7 +80,9 @@ function DashboardPage() {
       .catch(() => setListError('Totalurile bonurilor nu au putut fi încărcate.'));
     refreshMonthlyTotals()
       .catch(() => setListError('Graficul lunar nu a putut fi încărcat.'));
-  }, [refreshMonthlyTotals, refreshVoucherTotals]);
+    refreshMonthlyLeaderboard()
+      .catch(() => setListError('Clasamentul lunar nu a putut fi încărcat.'));
+  }, [refreshMonthlyLeaderboard, refreshMonthlyTotals, refreshVoucherTotals]);
 
   useEffect(() => {
     if (!showAddModal) {
@@ -227,6 +236,8 @@ function DashboardPage() {
         .catch(() => setListError('Bonul a fost salvat, dar totalurile nu s-au putut actualiza.'));
       refreshMonthlyTotals()
         .catch(() => setListError('Bonul a fost salvat, dar graficul lunar nu s-a putut actualiza.'));
+      refreshMonthlyLeaderboard()
+        .catch(() => setListError('Bonul a fost salvat, dar clasamentul nu s-a putut actualiza.'));
       setVoucher({ ...emptyVoucher });
       setVoucherSource('MANUAL');
       setShowAddModal(false);
@@ -316,6 +327,7 @@ function DashboardPage() {
         <Suspense fallback={<p>Se încarcă graficul lunar...</p>}>
           <MonthlyVoucherChart totals={monthlyTotals} />
         </Suspense>
+        <MonthlyLeaderboard entries={monthlyLeaderboard} />
         {showAddModal && (
           <div
             className="wallet-modal-backdrop"

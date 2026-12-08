@@ -1,7 +1,7 @@
 # Testing
 
 This document describes the testing approach used for Check-in 2 and the
-US-06, US-12A and US-12B implementations in Check-in 3.
+US-06, US-12A, US-12B and US-13 implementations in Check-in 3.
 
 ## Automated test cases
 
@@ -58,17 +58,25 @@ US-06, US-12A and US-12B implementations in Check-in 3.
 - [GET voucher totals returns total and per-store amounts](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L93)
 - [US-12B: GET monthly voucher totals](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java)
 
+**Monthly leaderboard (4 tests)**
+
+- [`MonthlyLeaderboardQueryTest`](src/test/java/ro/mops/sgrwallet/repository/MonthlyLeaderboardQueryTest.java) verifies monthly voucher aggregation and excludes inactive and non-user accounts.
+- [`MonthlyLeaderboardCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/MonthlyLeaderboardCalculatorTest.java) verifies deterministic ranking and masked email display.
+- [`MonthlyLeaderboardServiceTest`](src/test/java/ro/mops/sgrwallet/service/MonthlyLeaderboardServiceTest.java) verifies current-month UTC boundaries.
+- [`MonthlyLeaderboardControllerTest`](src/test/java/ro/mops/sgrwallet/controller/MonthlyLeaderboardControllerTest.java) verifies the monthly leaderboard endpoint.
+
 ### Frontend (React / Vitest)
 
 **[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (11 tests)**
 
-- Barcode rendering and available balance
+- Barcode rendering, available balance and store totals
 - Lifetime savings separate from available balance
 - Monthly voucher totals and chart display
+- Monthly leaderboard loading and display
 - Marking vouchers used and expired voucher behavior
 - Opening manual entry and scanning actions
 - OCR errors and editable confirmation
-- Refreshing totals and monthly chart after adding vouchers
+- Refreshing totals, chart and leaderboard after adding vouchers
 - Expiry date calculation from manually entered issue date
 
 ### OCR service (Python / pytest)
@@ -88,9 +96,9 @@ US-06, US-12A and US-12B implementations in Check-in 3.
 - [Return extracted fields from scan API](ocr-service/tests/test_api.py#L18)
 
 These tests cover the acceptance criteria for US-01A, US-01B, US-04, US-16,
-US-05A, US-05B, US-08, US-06, US-12A and US-12B.
+US-05A, US-05B, US-08, US-06, US-12A, US-12B and US-13.
 
-### US-06, US-12A and US-12B TDD cycles
+### US-06, US-12A, US-12B and US-13 TDD cycles
 
 The calculator tests were written first and initially failed because the
 calculator and response type did not exist. The implementation was then added
@@ -107,6 +115,11 @@ For US-12A, a calculator test first failed because the totals response did not
 include lifetime savings. The calculator now sums all recorded voucher values,
 including used and expired vouchers, while the available balance continues to
 include only active vouchers. The dashboard displays both totals separately.
+
+For US-13, the leaderboard query and ranking tests were written first. The
+implementation adds a UTC calendar-month aggregation for active user accounts,
+ranks by total voucher value with a stable user-ID tie-breaker, and masks email
+addresses in the dashboard response.
 
 ## Test tools
 
