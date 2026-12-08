@@ -1,7 +1,7 @@
 # Testing
 
 This document describes the testing approach used for Check-in 2 and the
-US-06 and US-13 implementations in Check-in 3.
+US-06, US-12A and US-13 implementations in Check-in 3.
 
 ## Automated test cases
 
@@ -37,9 +37,10 @@ US-06 and US-13 implementations in Check-in 3.
 - [Rejecting a duplicate code with whitespace or different case](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L351)
 - [Calculating user totals at the current time](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L266)
 
-**[`VoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java) (3 tests)**
+**[`VoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java) (4 tests)**
 
 - [Grouping active voucher amounts by store and overall](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L22)
+- [US-12A: summing all recorded vouchers for lifetime savings](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java)
 - [Excluding vouchers expiring at the current instant](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L43)
 - [Returning zero totals when no vouchers exist](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L54)
 
@@ -60,13 +61,15 @@ US-06 and US-13 implementations in Check-in 3.
 
 ### Frontend (React / Vitest)
 
-**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (6 tests)**
+**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (11 tests)**
 
-- Barcode rendering and available balance
+- Barcode rendering, available balance and store totals
+- Lifetime savings separate from available balance
 - Monthly leaderboard loading and display
-- Used state and balance deduction
-- Per-store totals and refresh after adding a voucher
-- OCR confirmation and editable correction
+- Marking vouchers used and expired voucher behavior
+- Opening manual entry and scanning actions
+- OCR errors and editable confirmation
+- Refreshing totals and leaderboard after adding vouchers
 - Expiry date calculation from manually entered issue date
 
 ### OCR service (Python / pytest)
@@ -86,21 +89,24 @@ US-06 and US-13 implementations in Check-in 3.
 - [Return extracted fields from scan API](ocr-service/tests/test_api.py#L18)
 
 These tests cover the acceptance criteria for US-01A, US-01B, US-04, US-16,
-US-05A, US-05B, US-08, US-06 and US-13.
+US-05A, US-05B, US-08, US-06, US-12A and US-13.
 
-### US-06 TDD cycle
+### US-06, US-12A and US-13 TDD cycles
 
 The calculator tests were written first and initially failed because the
 calculator and response type did not exist. The implementation was then added
 to make the tests pass, followed by service, controller and dashboard tests for
 the API and acceptance criteria.
 
-### US-13 TDD cycle
+For US-12A, a calculator test first failed because the totals response did not
+include lifetime savings. The calculator now sums all recorded voucher values,
+including used and expired vouchers, while the available balance continues to
+include only active vouchers. The dashboard displays both totals separately.
 
-The leaderboard query and ranking tests were written first. The implementation
-adds a UTC calendar-month aggregation for active user accounts, ranks by total
-voucher value with a stable user-ID tie-breaker, and masks email addresses in
-the dashboard response.
+For US-13, the leaderboard query and ranking tests were written first. The
+implementation adds a UTC calendar-month aggregation for active user accounts,
+ranks by total voucher value with a stable user-ID tie-breaker, and masks email
+addresses in the dashboard response.
 
 ## Test tools
 

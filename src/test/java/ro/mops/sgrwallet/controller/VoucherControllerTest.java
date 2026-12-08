@@ -93,6 +93,7 @@ class VoucherControllerTest {
     void shouldReturnUserVoucherTotals() {
         VoucherTotalsResponse expected = new VoucherTotalsResponse(
                 new BigDecimal("14.00"),
+                new BigDecimal("14.00"),
                 List.of(new VoucherTotalsResponse.StoreTotal("Lidl", new BigDecimal("14.00")))
         );
         when(voucherService.getUserVoucherTotals(1L)).thenReturn(expected);

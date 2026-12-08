@@ -39,6 +39,21 @@ class VoucherTotalsCalculatorTest {
     }
 
     @Test
+    @DisplayName("US-12A: Calculeaza economiile istorice din toate bonurile")
+    void shouldSumAllVoucherValuesForLifetimeSavings() {
+        List<Voucher> vouchers = List.of(
+                createVoucher("Lidl", "10.00", false, "2026-12-31T23:59:59Z"),
+                createVoucher("Kaufland", "20.00", true, "2026-12-31T23:59:59Z"),
+                createVoucher("Lidl", "30.00", false, "2026-12-06T23:59:59Z")
+        );
+
+        VoucherTotalsResponse result = calculator.calculate(vouchers, now);
+
+        assertEquals(0, new BigDecimal("60.00").compareTo(result.totalSaved()));
+        assertEquals(0, new BigDecimal("10.00").compareTo(result.totalAmount()));
+    }
+
+    @Test
     @DisplayName("US-06: Exclude bonul expirat exact la momentul curent")
     void shouldExcludeVoucherExpiringAtCurrentInstant() {
         Voucher voucher = createVoucher("Lidl", "2.50", false, now.toString());
@@ -55,6 +70,7 @@ class VoucherTotalsCalculatorTest {
         VoucherTotalsResponse result = calculator.calculate(List.of(), now);
 
         assertEquals(0, BigDecimal.ZERO.compareTo(result.totalAmount()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(result.totalSaved()));
         assertEquals(List.of(), result.storeTotals());
     }
 

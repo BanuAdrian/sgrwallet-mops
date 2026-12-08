@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import VoucherList from '../components/VoucherList';
 import MonthlyLeaderboard from '../components/MonthlyLeaderboard';
+
+const emptyVoucher = {
+  storeName: '',
+  voucherCode: '',
+  amount: '',
+  issuedAt: '',
+  expiresAt: ''
+};
 
 function calculateExpiryDate(issueDate) {
   if (!issueDate) {
@@ -19,24 +27,32 @@ function calculateExpiryDate(issueDate) {
 }
 
 function DashboardPage() {
-  const [voucher, setVoucher] = useState({
-    storeName: '',
-    voucherCode: '',
-    amount: '',
-    issuedAt: '',
-    expiresAt: ''
-  });
+  const [voucher, setVoucher] = useState(emptyVoucher);
   const [voucherSource, setVoucherSource] = useState('MANUAL');
+  const [addMode, setAddMode] = useState('MANUAL');
   const [vouchers, setVouchers] = useState([]);
-  const [voucherTotals, setVoucherTotals] = useState({ totalAmount: 0, storeTotals: [] });
+  const [voucherTotals, setVoucherTotals] = useState({
+    totalAmount: 0,
+    totalSaved: 0,
+    storeTotals: []
+  });
   const [monthlyLeaderboard, setMonthlyLeaderboard] = useState([]);
   const [message, setMessage] = useState('');
+  const [listError, setListError] = useState('');
   const [error, setError] = useState('');
-  const [image, setImage] = useState(null);
+  const [scanError, setScanError] = useState('');
   const [scanning, setScanning] = useState(false);
   const [scanPreview, setScanPreview] = useState(null);
+  const [showAddModal, setShowAddModal] = useState(false);
   const [pendingVoucherId, setPendingVoucherId] = useState(null);
   const navigate = useNavigate();
+  const fileInputRef = useRef(null);
+  const addModalCloseRef = useRef(null);
+  const addModalTriggerRef = useRef(null);
+  const scanControllerRef = useRef(null);
+  const scanRequestIdRef = useRef(0);
+  const accountEmail = localStorage.getItem('sgr_email') || 'Utilizator';
+  const accountInitial = accountEmail.charAt(0).toUpperCase();
 
   const refreshVoucherTotals = useCallback(async () => {
     const response = await api.get('/vouchers/totals');
@@ -51,25 +67,80 @@ function DashboardPage() {
   useEffect(() => {
     api.get('/vouchers')
       .then((response) => setVouchers(response.data || []))
-      .catch(() => setError('Bonurile nu au putut fi încărcate.'));
+      .catch(() => setListError('Bonurile nu au putut fi încărcate.'));
     refreshVoucherTotals()
-      .catch(() => setError('Totalurile bonurilor nu au putut fi încărcate.'));
+      .catch(() => setListError('Totalurile bonurilor nu au putut fi încărcate.'));
     refreshMonthlyLeaderboard()
-      .catch(() => setError('Clasamentul lunar nu a putut fi încărcat.'));
+      .catch(() => setListError('Clasamentul lunar nu a putut fi încărcat.'));
   }, [refreshMonthlyLeaderboard, refreshVoucherTotals]);
 
-  const scanVoucher = async () => {
-    if (!image) {
-      setError('Select a voucher image first.');
+  useEffect(() => {
+    if (!showAddModal) {
+      return undefined;
+    }
+
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    addModalCloseRef.current?.focus();
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        closeAddModal();
+      }
+    };
+    window.addEventListener('keydown', closeOnEscape);
+
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape);
+      document.body.style.overflow = previousBodyOverflow;
+      addModalTriggerRef.current?.focus();
+    };
+  }, [showAddModal]);
+
+  const closeAddModal = () => {
+    scanRequestIdRef.current += 1;
+    scanControllerRef.current?.abort();
+    scanControllerRef.current = null;
+    setScanning(false);
+    setShowAddModal(false);
+    setError('');
+    setScanError('');
+  };
+
+  const openManualModal = (event) => {
+    addModalTriggerRef.current = event.currentTarget;
+    setVoucher({ ...emptyVoucher });
+    setVoucherSource('MANUAL');
+    setAddMode('MANUAL');
+    setScanPreview(null);
+    setError('');
+    setScanError('');
+    setMessage('');
+    setShowAddModal(true);
+  };
+
+  const openFilePicker = (event) => {
+    addModalTriggerRef.current = event.currentTarget;
+    fileInputRef.current?.click();
+  };
+
+  const scanVoucher = async (file) => {
+    if (!file) {
+      setScanError('Selectează mai întâi o fotografie cu bonul.');
       return;
     }
 
+    scanControllerRef.current?.abort();
+    const controller = new AbortController();
+    const requestId = scanRequestIdRef.current + 1;
+    scanRequestIdRef.current = requestId;
+    scanControllerRef.current = controller;
+
+    setScanning(true);
+    setScanError('');
     setError('');
     setMessage('');
-    setScanning(true);
     const formData = new FormData();
-    formData.append('file', image);
-    const controller = new AbortController();
+    formData.append('file', file);
     const timeout = setTimeout(() => controller.abort(), 60000);
 
     try {
@@ -78,9 +149,12 @@ function DashboardPage() {
         { method: 'POST', body: formData, signal: controller.signal }
       );
       if (!response.ok) {
-        throw new Error('OCR request failed');
+        throw new Error('Cererea OCR a eșuat.');
       }
       const data = await response.json();
+      if (requestId !== scanRequestIdRef.current) {
+        return;
+      }
       setScanPreview(data);
       setVoucher({
         storeName: data.store_name || '',
@@ -91,13 +165,37 @@ function DashboardPage() {
       });
       setVoucherSource('OCR');
     } catch (scanError) {
-      setError(scanError.name === 'AbortError'
-        ? 'OCR scan timed out. Check the OCR logs or try a clearer image.'
-        : 'OCR scan failed. Check that the OCR service is running.');
+      if (requestId !== scanRequestIdRef.current) {
+        return;
+      }
+      setScanError(scanError.name === 'AbortError'
+        ? 'Timpul de scanare a expirat. Încearcă din nou cu o fotografie mai clară.'
+        : 'Scanarea nu a reușit. Verifică dacă serviciul OCR este pornit.');
     } finally {
       clearTimeout(timeout);
-      setScanning(false);
+      if (requestId === scanRequestIdRef.current) {
+        scanControllerRef.current = null;
+        setScanning(false);
+      }
     }
+  };
+
+  const handleImageSelected = (event) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) {
+      return;
+    }
+
+    setVoucher({ ...emptyVoucher });
+    setVoucherSource('MANUAL');
+    setAddMode('OCR');
+    setScanPreview(null);
+    setScanError('');
+    setError('');
+    setMessage('');
+    setShowAddModal(true);
+    scanVoucher(file);
   };
 
   const signOut = () => {
@@ -122,29 +220,30 @@ function DashboardPage() {
     setError('');
     try {
       const response = await api.post('/vouchers', { ...voucher, source: voucherSource });
-      setMessage('Bonul a fost adaugat cu succes.');
-      setVouchers((prev) => [response.data, ...prev]);
+      setMessage('Bonul a fost adăugat cu succes.');
+      setVouchers((previous) => [response.data, ...previous]);
       refreshVoucherTotals()
-        .catch(() => setError('Bonul a fost salvat, dar totalurile nu s-au putut actualiza.'));
+        .catch(() => setListError('Bonul a fost salvat, dar totalurile nu s-au putut actualiza.'));
       refreshMonthlyLeaderboard()
-        .catch(() => setError('Bonul a fost salvat, dar clasamentul nu s-a putut actualiza.'));
-      setVoucher({ storeName: '', voucherCode: '', amount: '', issuedAt: '', expiresAt: '' });
+        .catch(() => setListError('Bonul a fost salvat, dar clasamentul nu s-a putut actualiza.'));
+      setVoucher({ ...emptyVoucher });
       setVoucherSource('MANUAL');
+      setShowAddModal(false);
     } catch (err) {
       const serverMessage = err.response?.data?.message;
       if (serverMessage) {
         setError(serverMessage);
       } else if (!err.response) {
-        setError('Serverul backend (http://localhost:8080) nu raspunde. Asigura-te ca PostgreSQL si Spring Boot sunt pornite.');
+        setError('Serverul (http://localhost:8080) nu răspunde. Verifică dacă PostgreSQL și Spring Boot sunt pornite.');
       } else {
-        setError(`Bonul nu a putut fi adaugat (HTTP ${err.response.status}).`);
+        setError(`Bonul nu a putut fi adăugat (HTTP ${err.response.status}).`);
       }
     }
   };
 
   const markVoucherUsed = async (voucherId) => {
     setMessage('');
-    setError('');
+    setListError('');
     setPendingVoucherId(voucherId);
     try {
       const response = await api.patch(`/vouchers/${voucherId}/used`);
@@ -153,83 +252,169 @@ function DashboardPage() {
       )));
       setMessage('Bonul a fost marcat ca folosit.');
       refreshVoucherTotals()
-        .catch(() => setError('Bonul a fost marcat ca folosit, dar totalurile nu s-au putut actualiza.'));
+        .catch(() => setListError('Bonul a fost marcat ca folosit, dar totalurile nu s-au putut actualiza.'));
+      return true;
     } catch (err) {
       const serverMessage = err.response?.data?.message;
-      setError(serverMessage || `Bonul nu a putut fi marcat ca folosit${err.response
+      setListError(serverMessage || `Bonul nu a putut fi marcat ca folosit${err.response
         ? ` (HTTP ${err.response.status}).`
         : '.'}`);
+      return false;
     } finally {
       setPendingVoucherId(null);
     }
   };
 
   return (
-    <main className="page">
-      <header className="topbar">
-        <strong>SGRWallet</strong>
-        <button className="secondary" onClick={signOut}>Sign out</button>
+    <main className="wallet-app">
+      <header className="wallet-header">
+        <span className="wallet-brand">SGR<span>Wallet</span></span>
+        <div className="wallet-account">
+          <span className="wallet-account-initial" aria-hidden="true">{accountInitial}</span>
+          <span className="wallet-account-email">{accountEmail}</span>
+          <button type="button" className="wallet-signout" onClick={signOut}>Ieșire</button>
+        </div>
       </header>
-      <section className="content">
-        <p className="eyebrow">Voucher wallet</p>
-        <h1>Add a voucher</h1>
-        <form onSubmit={addVoucher} className="form-card voucher-form">
-          {message && <p className="success">{message}</p>}
-          {error && <p className="error">{error}</p>}
-          <label>
-            Nume magazin *
-            <input required name="storeName" placeholder="ex: Lidl, Kaufland, Carrefour"
-              value={voucher.storeName}
-              onChange={(event) => setVoucher({ ...voucher, storeName: event.target.value })} />
-          </label>
-          <label>
-            Valoare (RON) *
-            <input type="number" min="0.01" step="0.01" required name="amount"
-              placeholder="ex: 0.50" value={voucher.amount}
-              onChange={(event) => setVoucher({ ...voucher, amount: event.target.value })} />
-          </label>
-          <label>
-            Data emiterii
-            <input type="date" name="issuedAt" value={voucher.issuedAt}
-              onChange={updateIssuedAt} />
-          </label>
-          <label>
-            Data expirării *
-            <input type="date" required name="expiresAt" value={voucher.expiresAt}
-              onChange={(event) => setVoucher({ ...voucher, expiresAt: event.target.value })} />
-          </label>
-          <label>
-            Cod voucher *
-            <input required name="voucherCode" placeholder="ex: 201001502000000294104352"
-              value={voucher.voucherCode}
-              onChange={(event) => setVoucher({ ...voucher, voucherCode: event.target.value })} />
-          </label>
-          <button>{voucherSource === 'OCR' ? 'Confirmă voucherul' : 'Adaugă voucher'}</button>
-        </form>
 
-        <section className="form-card voucher-form">
-          <h2>Scan voucher image</h2>
-          <p className="muted">OCR fills the fields below. Review and correct them before saving.</p>
-          <input type="file" accept="image/*" capture="environment"
-            onChange={(event) => setImage(event.target.files?.[0] || null)} />
-          <button type="button" onClick={scanVoucher} disabled={scanning}>
-            {scanning ? 'Scanning...' : 'Scan with OCR'}
-          </button>
-          {scanPreview && <p className="success">Review the extracted values, then add the voucher.</p>}
+      <div className="wallet-main">
+        <section className="wallet-welcome">
+          <div>
+            <p className="wallet-eyebrow">PORTOFEL SGR</p>
+            <h1>Bonurile tale</h1>
+          </div>
         </section>
+
+        {(message || listError) && (
+          <div className="wallet-alerts" aria-live="polite">
+            {message && <p className="success">{message}</p>}
+            {listError && <p className="error">{listError}</p>}
+          </div>
+        )}
+
+        <input
+          ref={fileInputRef}
+          className="wallet-file-input"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handleImageSelected}
+          aria-label="Selectează sau fotografiază bonul"
+        />
 
         <VoucherList
           vouchers={vouchers}
           onMarkUsed={markVoucherUsed}
+          onScanClick={openFilePicker}
+          onManualClick={openManualModal}
           pendingVoucherId={pendingVoucherId}
           totalAmount={voucherTotals.totalAmount}
+          totalSaved={voucherTotals.totalSaved}
           storeTotals={voucherTotals.storeTotals}
         />
 
         <MonthlyLeaderboard entries={monthlyLeaderboard} />
+        {showAddModal && (
+          <div
+            className="wallet-modal-backdrop"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) {
+                closeAddModal();
+              }
+            }}
+          >
+            <section
+              className="wallet-add-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="add-modal-title"
+            >
+              <div className="wallet-modal-heading">
+                <div>
+                  <p>{addMode === 'OCR' ? 'BON NOU · SCANARE' : 'BON NOU · INTRODUCERE MANUALĂ'}</p>
+                  <h2 id="add-modal-title">
+                    {scanning
+                      ? 'Se citește bonul...'
+                      : addMode === 'OCR'
+                        ? 'Verifică datele citite'
+                        : 'Adaugă manual'}
+                  </h2>
+                </div>
+                <button
+                  ref={addModalCloseRef}
+                  className="wallet-modal-close"
+                  type="button"
+                  onClick={closeAddModal}
+                  aria-label="Închide formularul"
+                >
+                  ×
+                </button>
+              </div>
 
-        <Link to="/" className="switch-link">Back to login</Link>
-      </section>
+              {scanning ? (
+                <div className="wallet-ocr-loading" role="status">
+                  <span className="wallet-loading-spinner" aria-hidden="true" />
+                  <strong>Se extrag datele din fotografie</strong>
+                  <span>Poate dura câteva secunde.</span>
+                </div>
+              ) : (
+                <>
+                  {scanError && <p className="error wallet-modal-error" role="alert">{scanError}</p>}
+                  {error && <p className="error wallet-modal-error" role="alert">{error}</p>}
+                  {scanPreview && (
+                    <p className="wallet-scan-note">Verifică datele extrase și corectează-le dacă este nevoie.</p>
+                  )}
+                  {scanError && (
+                    <button
+                      className="wallet-retry-scan"
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      Alege altă fotografie
+                    </button>
+                  )}
+                  <form onSubmit={addVoucher} className="wallet-form">
+                    <div className="wallet-fields">
+                      <label className="wallet-field field-wide">
+                        Magazin *
+                        <input required name="storeName" placeholder="ex.: Lidl, Kaufland, Carrefour"
+                          value={voucher.storeName}
+                          onChange={(event) => setVoucher({ ...voucher, storeName: event.target.value })} />
+                      </label>
+                      <label className="wallet-field field-wide">
+                        Valoare (RON) *
+                        <input type="number" min="0.01" step="0.01" required name="amount"
+                          placeholder="ex.: 0,50" value={voucher.amount}
+                          onChange={(event) => setVoucher({ ...voucher, amount: event.target.value })} />
+                      </label>
+                      <label className="wallet-field">
+                        Data emiterii
+                        <input type="date" name="issuedAt" value={voucher.issuedAt}
+                          onChange={updateIssuedAt} />
+                      </label>
+                      <label className="wallet-field">
+                        Data expirării *
+                        <input type="date" required name="expiresAt" value={voucher.expiresAt}
+                          onChange={(event) => setVoucher({ ...voucher, expiresAt: event.target.value })} />
+                      </label>
+                      <label className="wallet-field field-wide">
+                        Codul de bare *
+                        <input required name="voucherCode" placeholder="Introdu codul de sub bare"
+                          value={voucher.voucherCode}
+                          onChange={(event) => setVoucher({ ...voucher, voucherCode: event.target.value })} />
+                      </label>
+                    </div>
+                    <button className="wallet-primary-button">
+                      {voucherSource === 'OCR' ? 'Confirmă și salvează bonul' : 'Salvează bonul'}
+                    </button>
+                  </form>
+                </>
+              )}
+            </section>
+          </div>
+        )}
+
+        <footer className="wallet-footer">SGRWallet · Bonurile tale, la îndemână</footer>
+      </div>
     </main>
   );
 }
