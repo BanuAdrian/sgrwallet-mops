@@ -17,6 +17,12 @@ public interface VoucherRepository extends JpaRepository<Voucher, Long> {
 
     List<Voucher> findByUserIdOrderByAddedDateDesc(Long userId);
 
+    List<Voucher> findByUserIdAndAddedDateGreaterThanEqualAndAddedDateLessThanOrderByAddedDateAsc(
+            Long userId,
+            Instant startInclusive,
+            Instant endExclusive
+    );
+
     @Query("""
             select new ro.mops.sgrwallet.dto.MonthlyLeaderboardRow(
                 walletUser.id,

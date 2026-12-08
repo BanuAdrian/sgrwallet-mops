@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import VoucherList from '../components/VoucherList';
 import MonthlyLeaderboard from '../components/MonthlyLeaderboard';
+
+const MonthlyVoucherChart = lazy(() => import('../components/MonthlyVoucherChart'));
 
 const emptyVoucher = {
   storeName: '',
@@ -31,6 +33,7 @@ function DashboardPage() {
   const [voucherSource, setVoucherSource] = useState('MANUAL');
   const [addMode, setAddMode] = useState('MANUAL');
   const [vouchers, setVouchers] = useState([]);
+  const [monthlyTotals, setMonthlyTotals] = useState([]);
   const [voucherTotals, setVoucherTotals] = useState({
     totalAmount: 0,
     totalSaved: 0,
@@ -59,6 +62,11 @@ function DashboardPage() {
     setVoucherTotals(response.data);
   }, []);
 
+  const refreshMonthlyTotals = useCallback(async () => {
+    const response = await api.get('/vouchers/monthly-totals');
+    setMonthlyTotals(response.data || []);
+  }, []);
+
   const refreshMonthlyLeaderboard = useCallback(async () => {
     const response = await api.get('/leaderboard/monthly');
     setMonthlyLeaderboard(response.data || []);
@@ -70,9 +78,11 @@ function DashboardPage() {
       .catch(() => setListError('Bonurile nu au putut fi încărcate.'));
     refreshVoucherTotals()
       .catch(() => setListError('Totalurile bonurilor nu au putut fi încărcate.'));
+    refreshMonthlyTotals()
+      .catch(() => setListError('Graficul lunar nu a putut fi încărcat.'));
     refreshMonthlyLeaderboard()
       .catch(() => setListError('Clasamentul lunar nu a putut fi încărcat.'));
-  }, [refreshMonthlyLeaderboard, refreshVoucherTotals]);
+  }, [refreshMonthlyLeaderboard, refreshMonthlyTotals, refreshVoucherTotals]);
 
   useEffect(() => {
     if (!showAddModal) {
@@ -224,6 +234,8 @@ function DashboardPage() {
       setVouchers((previous) => [response.data, ...previous]);
       refreshVoucherTotals()
         .catch(() => setListError('Bonul a fost salvat, dar totalurile nu s-au putut actualiza.'));
+      refreshMonthlyTotals()
+        .catch(() => setListError('Bonul a fost salvat, dar graficul lunar nu s-a putut actualiza.'));
       refreshMonthlyLeaderboard()
         .catch(() => setListError('Bonul a fost salvat, dar clasamentul nu s-a putut actualiza.'));
       setVoucher({ ...emptyVoucher });
@@ -312,6 +324,9 @@ function DashboardPage() {
           storeTotals={voucherTotals.storeTotals}
         />
 
+        <Suspense fallback={<p>Se încarcă graficul lunar...</p>}>
+          <MonthlyVoucherChart totals={monthlyTotals} />
+        </Suspense>
         <MonthlyLeaderboard entries={monthlyLeaderboard} />
         {showAddModal && (
           <div

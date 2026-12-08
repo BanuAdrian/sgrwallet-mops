@@ -1,7 +1,7 @@
 # Testing
 
 This document describes the testing approach used for Check-in 2 and the
-US-06, US-12A and US-13 implementations in Check-in 3.
+US-06, US-12A, US-12B and US-13 implementations in Check-in 3.
 
 ## Automated test cases
 
@@ -20,7 +20,7 @@ US-06, US-12A and US-13 implementations in Check-in 3.
 - [Registration returns HTTP 201](src/test/java/ro/mops/sgrwallet/controller/AuthControllerTest.java#L29)
 - [Login returns the authentication response](src/test/java/ro/mops/sgrwallet/controller/AuthControllerTest.java#L40)
 
-**[`VoucherServiceTest`](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java) (14 tests)**
+**[`VoucherServiceTest`](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java) (15 tests)**
 
 - [Valid manual voucher persistence](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L55)
 - [Required voucher code validation](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L85)
@@ -36,6 +36,7 @@ US-06, US-12A and US-13 implementations in Check-in 3.
 - [Rejecting a duplicate voucher code](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L329)
 - [Rejecting a duplicate code with whitespace or different case](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L351)
 - [Calculating user totals at the current time](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L266)
+- [US-12B: querying the last twelve calendar months](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java)
 
 **[`VoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java) (4 tests)**
 
@@ -44,13 +45,18 @@ US-06, US-12A and US-13 implementations in Check-in 3.
 - [Excluding vouchers expiring at the current instant](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L43)
 - [Returning zero totals when no vouchers exist](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L54)
 
-**[`VoucherControllerTest`](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java) (5 tests)**
+**[`MonthlyVoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/MonthlyVoucherTotalsCalculatorTest.java) (1 test)**
+
+- [US-12B: aggregating vouchers by added month and including empty months](src/test/java/ro/mops/sgrwallet/service/MonthlyVoucherTotalsCalculatorTest.java)
+
+**[`VoucherControllerTest`](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java) (6 tests)**
 
 - [Add voucher returns HTTP 201](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L41)
 - [List vouchers returns HTTP 200](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L71)
 - [Mark used returns HTTP 200](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L108)
 - [Duplicate voucher returns HTTP 409](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L130)
 - [GET voucher totals returns total and per-store amounts](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L93)
+- [US-12B: GET monthly voucher totals](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java)
 
 **Monthly leaderboard (4 tests)**
 
@@ -65,11 +71,12 @@ US-06, US-12A and US-13 implementations in Check-in 3.
 
 - Barcode rendering, available balance and store totals
 - Lifetime savings separate from available balance
+- Monthly voucher totals and chart display
 - Monthly leaderboard loading and display
 - Marking vouchers used and expired voucher behavior
 - Opening manual entry and scanning actions
 - OCR errors and editable confirmation
-- Refreshing totals and leaderboard after adding vouchers
+- Refreshing totals, chart and leaderboard after adding vouchers
 - Expiry date calculation from manually entered issue date
 
 ### OCR service (Python / pytest)
@@ -89,14 +96,20 @@ US-06, US-12A and US-13 implementations in Check-in 3.
 - [Return extracted fields from scan API](ocr-service/tests/test_api.py#L18)
 
 These tests cover the acceptance criteria for US-01A, US-01B, US-04, US-16,
-US-05A, US-05B, US-08, US-06, US-12A and US-13.
+US-05A, US-05B, US-08, US-06, US-12A, US-12B and US-13.
 
-### US-06, US-12A and US-13 TDD cycles
+### US-06, US-12A, US-12B and US-13 TDD cycles
 
 The calculator tests were written first and initially failed because the
 calculator and response type did not exist. The implementation was then added
 to make the tests pass, followed by service, controller and dashboard tests for
 the API and acceptance criteria.
+
+For US-12B, the monthly aggregation and dashboard request tests were added first
+and failed before the endpoint and chart existed. The backend now returns the
+last twelve UTC calendar months based on voucher-added dates, including months
+with no vouchers. The dashboard renders the values with a lazily loaded
+Chart.js bar chart.
 
 For US-12A, a calculator test first failed because the totals response did not
 include lifetime savings. The calculator now sums all recorded voucher values,

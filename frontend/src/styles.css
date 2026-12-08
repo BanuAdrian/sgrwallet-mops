@@ -308,6 +308,10 @@ p {
   font-weight: 700;
 }
 
+.monthly-voucher-chart-canvas {
+  height: 16rem;
+}
+
 .wallet-store-totals {
   display: flex;
   flex-wrap: wrap;

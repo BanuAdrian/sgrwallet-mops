@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import ro.mops.sgrwallet.dto.AuthDtos.MessageResponse;
 import ro.mops.sgrwallet.dto.ManualVoucherRequest;
+import ro.mops.sgrwallet.dto.MonthlyVoucherTotal;
 import ro.mops.sgrwallet.dto.VoucherResponse;
 import ro.mops.sgrwallet.dto.VoucherTotalsResponse;
 import ro.mops.sgrwallet.exception.DuplicateVoucherException;
@@ -102,6 +103,22 @@ class VoucherControllerTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(expected, response.getBody());
+    }
+
+    @Test
+    @DisplayName("US-12B: GET /api/vouchers/monthly-totals returneaza istoricul lunar")
+    void shouldReturnUserMonthlyVoucherTotals() {
+        List<MonthlyVoucherTotal> expected = List.of(
+                new MonthlyVoucherTotal("2026-03", new BigDecimal("14.00"))
+        );
+        when(voucherService.getUserMonthlyVoucherTotals(7L)).thenReturn(expected);
+
+        ResponseEntity<List<MonthlyVoucherTotal>> response =
+                voucherController.getUserMonthlyVoucherTotals(null, 7L);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(expected, response.getBody());
+        verify(voucherService).getUserMonthlyVoucherTotals(7L);
     }
 
     @Test
