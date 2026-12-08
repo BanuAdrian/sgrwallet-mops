@@ -1,7 +1,7 @@
 # Testing
 
-This document describes the testing approach used for Check-in 2 and the US-06
-implementation in Check-in 3.
+This document describes the testing approach used for Check-in 2 and the
+US-06 and US-13 implementations in Check-in 3.
 
 ## Automated test cases
 
@@ -51,16 +51,23 @@ implementation in Check-in 3.
 - [Duplicate voucher returns HTTP 409](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L130)
 - [GET voucher totals returns total and per-store amounts](src/test/java/ro/mops/sgrwallet/controller/VoucherControllerTest.java#L93)
 
+**Monthly leaderboard (4 tests)**
+
+- [`MonthlyLeaderboardQueryTest`](src/test/java/ro/mops/sgrwallet/repository/MonthlyLeaderboardQueryTest.java) verifies monthly voucher aggregation and excludes inactive and non-user accounts.
+- [`MonthlyLeaderboardCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/MonthlyLeaderboardCalculatorTest.java) verifies deterministic ranking and masked email display.
+- [`MonthlyLeaderboardServiceTest`](src/test/java/ro/mops/sgrwallet/service/MonthlyLeaderboardServiceTest.java) verifies current-month UTC boundaries.
+- [`MonthlyLeaderboardControllerTest`](src/test/java/ro/mops/sgrwallet/controller/MonthlyLeaderboardControllerTest.java) verifies the monthly leaderboard endpoint.
+
 ### Frontend (React / Vitest)
 
-**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (5 tests)**
+**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (6 tests)**
 
-- [Barcode rendering and available balance](frontend/src/pages/DashboardPage.test.jsx#L54)
-- [Used state and balance deduction](frontend/src/pages/DashboardPage.test.jsx#L66)
-- [OCR confirmation and editable correction](frontend/src/pages/DashboardPage.test.jsx#L132)
-- [Refresh after using a voucher](frontend/src/pages/DashboardPage.test.jsx#L66)
-- [Per-store totals and refresh after adding a voucher](frontend/src/pages/DashboardPage.test.jsx#L86)
-- [Expiry date calculation from manually entered issue date](frontend/src/pages/DashboardPage.test.jsx#L177)
+- Barcode rendering and available balance
+- Monthly leaderboard loading and display
+- Used state and balance deduction
+- Per-store totals and refresh after adding a voucher
+- OCR confirmation and editable correction
+- Expiry date calculation from manually entered issue date
 
 ### OCR service (Python / pytest)
 
@@ -79,7 +86,7 @@ implementation in Check-in 3.
 - [Return extracted fields from scan API](ocr-service/tests/test_api.py#L18)
 
 These tests cover the acceptance criteria for US-01A, US-01B, US-04, US-16,
-US-05A, US-05B, US-08 and US-06.
+US-05A, US-05B, US-08, US-06 and US-13.
 
 ### US-06 TDD cycle
 
@@ -87,6 +94,13 @@ The calculator tests were written first and initially failed because the
 calculator and response type did not exist. The implementation was then added
 to make the tests pass, followed by service, controller and dashboard tests for
 the API and acceptance criteria.
+
+### US-13 TDD cycle
+
+The leaderboard query and ranking tests were written first. The implementation
+adds a UTC calendar-month aggregation for active user accounts, ranks by total
+voucher value with a stable user-ID tie-breaker, and masks email addresses in
+the dashboard response.
 
 ## Test tools
 
