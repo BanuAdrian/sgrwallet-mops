@@ -63,6 +63,15 @@ describe('DashboardPage voucher usage', () => {
     expect(screen.getByText('Lidl: 10.50 RON')).toBeInTheDocument();
   });
 
+  it('displays lifetime savings separately from the available balance', async () => {
+    totalsResponse.data.totalSaved = 67.5;
+
+    renderDashboard();
+
+    expect(await screen.findByText('Total economisit: 67.50 RON')).toBeInTheDocument();
+    expect(screen.getByText('Sold disponibil: 10.50 RON')).toBeInTheDocument();
+  });
+
   it('marks a voucher used and deducts its value from the available balance', async () => {
     renderDashboard();
     await screen.findByText('Lidl: 10.50 RON');
