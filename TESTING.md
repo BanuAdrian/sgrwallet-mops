@@ -1,7 +1,7 @@
 # Testing
 
-This document describes the testing approach used for Check-in 2 and the US-06
-implementation in Check-in 3.
+This document describes the testing approach used for Check-in 2 and the
+US-06, US-12A and US-12B implementations in Check-in 3.
 
 ## Automated test cases
 
@@ -38,9 +38,10 @@ implementation in Check-in 3.
 - [Calculating user totals at the current time](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L266)
 - [US-12B: querying the last twelve calendar months](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java)
 
-**[`VoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java) (3 tests)**
+**[`VoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java) (4 tests)**
 
 - [Grouping active voucher amounts by store and overall](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L22)
+- [US-12A: summing all recorded vouchers for lifetime savings](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java)
 - [Excluding vouchers expiring at the current instant](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L43)
 - [Returning zero totals when no vouchers exist](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L54)
 
@@ -59,15 +60,16 @@ implementation in Check-in 3.
 
 ### Frontend (React / Vitest)
 
-**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (6 tests)**
+**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (11 tests)**
 
-- [Barcode rendering and available balance](frontend/src/pages/DashboardPage.test.jsx#L54)
-- [US-12B: loading monthly totals for the chart](frontend/src/pages/DashboardPage.test.jsx)
-- [Used state and balance deduction](frontend/src/pages/DashboardPage.test.jsx#L66)
-- [OCR confirmation and editable correction](frontend/src/pages/DashboardPage.test.jsx#L132)
-- [Refresh after using a voucher](frontend/src/pages/DashboardPage.test.jsx#L66)
-- [Per-store totals and refresh after adding a voucher](frontend/src/pages/DashboardPage.test.jsx#L86)
-- [Expiry date calculation from manually entered issue date](frontend/src/pages/DashboardPage.test.jsx#L177)
+- Barcode rendering and available balance
+- Lifetime savings separate from available balance
+- Monthly voucher totals and chart display
+- Marking vouchers used and expired voucher behavior
+- Opening manual entry and scanning actions
+- OCR errors and editable confirmation
+- Refreshing totals and monthly chart after adding vouchers
+- Expiry date calculation from manually entered issue date
 
 ### OCR service (Python / pytest)
 
@@ -86,9 +88,9 @@ implementation in Check-in 3.
 - [Return extracted fields from scan API](ocr-service/tests/test_api.py#L18)
 
 These tests cover the acceptance criteria for US-01A, US-01B, US-04, US-16,
-US-05A, US-05B, US-08, US-06 and US-12B.
+US-05A, US-05B, US-08, US-06, US-12A and US-12B.
 
-### US-06 and US-12B TDD cycles
+### US-06, US-12A and US-12B TDD cycles
 
 The calculator tests were written first and initially failed because the
 calculator and response type did not exist. The implementation was then added
@@ -100,6 +102,11 @@ and failed before the endpoint and chart existed. The backend now returns the
 last twelve UTC calendar months based on voucher-added dates, including months
 with no vouchers. The dashboard renders the values with a lazily loaded
 Chart.js bar chart.
+
+For US-12A, a calculator test first failed because the totals response did not
+include lifetime savings. The calculator now sums all recorded voucher values,
+including used and expired vouchers, while the available balance continues to
+include only active vouchers. The dashboard displays both totals separately.
 
 ## Test tools
 
