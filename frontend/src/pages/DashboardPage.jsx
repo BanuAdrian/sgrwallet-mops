@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import VoucherList from '../components/VoucherList';
+import MonthlyLeaderboard from '../components/MonthlyLeaderboard';
 
 const emptyVoucher = {
   storeName: '',
@@ -35,6 +36,7 @@ function DashboardPage() {
     totalSaved: 0,
     storeTotals: []
   });
+  const [monthlyLeaderboard, setMonthlyLeaderboard] = useState([]);
   const [message, setMessage] = useState('');
   const [listError, setListError] = useState('');
   const [error, setError] = useState('');
@@ -57,13 +59,20 @@ function DashboardPage() {
     setVoucherTotals(response.data);
   }, []);
 
+  const refreshMonthlyLeaderboard = useCallback(async () => {
+    const response = await api.get('/leaderboard/monthly');
+    setMonthlyLeaderboard(response.data || []);
+  }, []);
+
   useEffect(() => {
     api.get('/vouchers')
       .then((response) => setVouchers(response.data || []))
       .catch(() => setListError('Bonurile nu au putut fi încărcate.'));
     refreshVoucherTotals()
       .catch(() => setListError('Totalurile bonurilor nu au putut fi încărcate.'));
-  }, [refreshVoucherTotals]);
+    refreshMonthlyLeaderboard()
+      .catch(() => setListError('Clasamentul lunar nu a putut fi încărcat.'));
+  }, [refreshMonthlyLeaderboard, refreshVoucherTotals]);
 
   useEffect(() => {
     if (!showAddModal) {
@@ -215,6 +224,8 @@ function DashboardPage() {
       setVouchers((previous) => [response.data, ...previous]);
       refreshVoucherTotals()
         .catch(() => setListError('Bonul a fost salvat, dar totalurile nu s-au putut actualiza.'));
+      refreshMonthlyLeaderboard()
+        .catch(() => setListError('Bonul a fost salvat, dar clasamentul nu s-a putut actualiza.'));
       setVoucher({ ...emptyVoucher });
       setVoucherSource('MANUAL');
       setShowAddModal(false);
@@ -301,6 +312,7 @@ function DashboardPage() {
           storeTotals={voucherTotals.storeTotals}
         />
 
+        <MonthlyLeaderboard entries={monthlyLeaderboard} />
         {showAddModal && (
           <div
             className="wallet-modal-backdrop"
