@@ -63,6 +63,26 @@ describe('DashboardPage voucher usage', () => {
     expect(screen.getByText('Lidl: 10.50 RON')).toBeInTheDocument();
   });
 
+  it('loads and displays monthly voucher totals for the chart', async () => {
+    api.get.mockImplementation((path) => {
+      if (path === '/vouchers/totals') {
+        return Promise.resolve(totalsResponse);
+      }
+      if (path === '/vouchers/monthly-totals') {
+        return Promise.resolve({
+          data: [{ month: '2026-01', totalAmount: 10.5 }]
+        });
+      }
+      return Promise.resolve({ data: [activeVoucher] });
+    });
+
+    renderDashboard();
+
+    expect(await screen.findByRole('heading', { name: 'Bonuri adăugate pe luni' }))
+      .toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith('/vouchers/monthly-totals');
+  });
+
   it('marks a voucher used and deducts its value from the available balance', async () => {
     renderDashboard();
     await screen.findByText('Lidl: 10.50 RON');
