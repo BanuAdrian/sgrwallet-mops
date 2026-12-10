@@ -67,6 +67,35 @@ Authentication is available through `POST /api/auth/register` and
 `User` account, while login returns a JWT together with the user's role and
 email.
 
+Store representatives can submit a manager request through
+`POST /api/auth/register-manager`. Those accounts are created with the
+`MANAGER` role and `PENDING` status, and cannot log in until an administrator
+approves them. The administrator user endpoints are `GET /api/admin/users`,
+`PATCH /api/admin/users/{id}/block`, and `DELETE /api/admin/users/{id}`; they
+require an administrator JWT. Pending manager requests can be approved with
+`PATCH /api/admin/users/{id}/approve`. Existing account statuses are normalized to
+`ACTIVE`, `PENDING`, or `BLOCKED` by Flyway migration V2.
+
+To try the manager request locally, open `/register-manager`, submit a request,
+and verify the confirmation. The request will appear as `PENDING` in the
+administrator user list and its credentials will be rejected by login until
+its status is changed by an administrator.
+
+For local administrator testing, first register a regular account at
+`/register` with the email `admin-local@example.com`, then promote only that
+local account in PostgreSQL:
+
+```sql
+UPDATE users
+SET role_id = (SELECT role_id FROM roles WHERE role_name = 'Admin')
+WHERE email = 'admin-local@example.com';
+```
+
+Sign out and log back in so the new JWT includes the administrator role. Open
+`/admin/users` (or use the **Utilizatori** link on the dashboard) to search,
+block/unblock, and delete accounts. Deleting a user also deletes their
+vouchers through the existing database cascade.
+
 The dashboard displays each voucher's scannable barcode and available balance.
 Marking a voucher as used updates its status and removes its value from the
 available balance; a used voucher cannot be marked a second time.

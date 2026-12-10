@@ -33,7 +33,7 @@ public interface VoucherRepository extends JpaRepository<Voucher, Long> {
             join voucher.user walletUser
             where voucher.addedDate >= :startInclusive
                 and voucher.addedDate < :endExclusive
-                and walletUser.status = 'Active'
+                and walletUser.status = 'ACTIVE'
                 and walletUser.role.name = 'User'
             group by walletUser.id, walletUser.email
             order by sum(voucher.value) desc, walletUser.id asc

@@ -47,6 +47,7 @@ function LoginPage() {
           <button disabled={loading}>{loading ? 'Se autentifică...' : 'Autentificare'}</button>
         </form>
         <p className="switch-link">Nu ai cont? <Link to="/register">Creează unul</Link></p>
+        <p className="switch-link">Ai un magazin? <Link to="/register-manager">Solicită un cont manager</Link></p>
       </section>
     </main>
   );

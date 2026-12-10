@@ -14,6 +14,15 @@ public final class AuthDtos {
     ) {
     }
 
+    public record ManagerRegistrationRequest(
+            @NotBlank @Size(max = 160) String storeName,
+            @NotBlank @Size(max = 120) String representativeName,
+            @NotBlank @Email String email,
+            @NotBlank @Size(min = 8, max = 72) String password,
+            @NotBlank @Size(max = 32) String phone
+    ) {
+    }
+
     public record LoginRequest(
             @NotBlank @Email String email,
             @NotBlank String password

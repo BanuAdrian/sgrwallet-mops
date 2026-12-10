@@ -21,7 +21,7 @@ describe('API authentication interceptor', () => {
     api.defaults.adapter = originalAdapter;
   });
 
-  it.each(['/auth/login', '/auth/register'])(
+  it.each(['/auth/login', '/auth/register', '/auth/register-manager'])(
     'does not attach a stored token to %s',
     async (url) => {
       localStorage.setItem('sgr_token', 'expired-token');

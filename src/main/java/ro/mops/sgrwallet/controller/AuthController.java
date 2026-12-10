@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ro.mops.sgrwallet.dto.AuthDtos.AuthResponse;
 import ro.mops.sgrwallet.dto.AuthDtos.LoginRequest;
+import ro.mops.sgrwallet.dto.AuthDtos.ManagerRegistrationRequest;
 import ro.mops.sgrwallet.dto.AuthDtos.MessageResponse;
 import ro.mops.sgrwallet.dto.AuthDtos.RegisterRequest;
 import ro.mops.sgrwallet.service.AuthService;
@@ -24,6 +25,14 @@ public class AuthController {
         authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new MessageResponse("Cont creat cu succes!"));
+    }
+
+    @PostMapping("/register-manager")
+    public ResponseEntity<MessageResponse> registerManager(
+            @Valid @RequestBody ManagerRegistrationRequest request) {
+        authService.registerManager(request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new MessageResponse("Cererea pentru contul de magazin a fost trimisă și așteaptă aprobarea."));
     }
 
     @PostMapping("/login")

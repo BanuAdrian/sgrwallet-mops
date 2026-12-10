@@ -284,6 +284,11 @@ function DashboardPage() {
         <div className="wallet-account">
           <span className="wallet-account-initial" aria-hidden="true">{accountInitial}</span>
           <span className="wallet-account-email">{accountEmail}</span>
+          {localStorage.getItem('sgr_role')?.toUpperCase() === 'ADMIN' && (
+            <button type="button" className="wallet-signout" onClick={() => navigate('/admin/users')}>
+              Utilizatori
+            </button>
+          )}
           <button type="button" className="wallet-signout" onClick={signOut}>Ieșire</button>
         </div>
       </header>
