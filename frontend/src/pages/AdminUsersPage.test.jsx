@@ -29,7 +29,9 @@ describe('AdminUsersPage', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    api.get.mockResolvedValue({ data: [user] });
+    api.get.mockImplementation((url) => Promise.resolve({
+      data: url === '/admin/audit-logs' ? [] : [user]
+    }));
   });
 
   it('lists users and searches by name or email', async () => {
@@ -73,7 +75,9 @@ describe('AdminUsersPage', () => {
 
   it('approves a pending manager and makes the account active', async () => {
     const pendingManager = { ...user, status: 'PENDING' };
-    api.get.mockResolvedValue({ data: [pendingManager] });
+    api.get.mockImplementation((url) => Promise.resolve({
+      data: url === '/admin/audit-logs' ? [] : [pendingManager]
+    }));
     api.patch.mockResolvedValue({ data: { ...pendingManager, status: 'ACTIVE' } });
 
     render(
@@ -86,5 +90,57 @@ describe('AdminUsersPage', () => {
 
     expect(api.patch).toHaveBeenCalledWith('/admin/users/12/approve');
     expect(await screen.findByText('ACTIVE')).toBeInTheDocument();
+  });
+
+  it('loads and displays the administrative action history', async () => {
+    api.get.mockImplementation((url) => Promise.resolve({
+      data: url === '/admin/audit-logs'
+        ? [{
+          id: 21,
+          action: 'USER_BLOCKED',
+          adminUserEmail: 'admin@example.com',
+          targetUserEmail: 'ana@example.com',
+          timestamp: '2026-12-10T12:30:00Z',
+          details: 'ACTIVE -> BLOCKED'
+        }]
+        : [user]
+    }));
+
+    render(
+      <MemoryRouter>
+        <AdminUsersPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('table', { name: 'Istoric acțiuni administrative' }))
+      .toBeInTheDocument();
+    expect(await screen.findByText('Utilizator blocat')).toBeInTheDocument();
+    expect(screen.getByText('admin@example.com')).toBeInTheDocument();
+    expect(screen.getAllByText('ana@example.com')).toHaveLength(2);
+    expect(api.get).toHaveBeenCalledWith('/admin/audit-logs');
+  });
+
+  it('refreshes the history after an administrative action', async () => {
+    api.patch.mockResolvedValue({ data: { ...user, status: 'BLOCKED' } });
+
+    render(
+      <MemoryRouter>
+        <AdminUsersPage />
+      </MemoryRouter>
+    );
+
+    await screen.findByText('ana@example.com');
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith('/admin/audit-logs');
+    });
+    const historyCallsBeforeAction = api.get.mock.calls
+      .filter(([url]) => url === '/admin/audit-logs').length;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Blochează' }));
+
+    await waitFor(() => {
+      expect(api.get.mock.calls.filter(([url]) => url === '/admin/audit-logs').length)
+        .toBeGreaterThan(historyCallsBeforeAction);
+    });
   });
 });

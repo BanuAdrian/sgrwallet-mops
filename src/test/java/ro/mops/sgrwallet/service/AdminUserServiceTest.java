@@ -1,19 +1,28 @@
 package ro.mops.sgrwallet.service;
 
 import java.util.Optional;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import ro.mops.sgrwallet.model.AuditLog;
 import ro.mops.sgrwallet.model.Role;
 import ro.mops.sgrwallet.model.User;
+import ro.mops.sgrwallet.repository.AuditLogRepository;
 import ro.mops.sgrwallet.repository.UserRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,22 +31,29 @@ class AdminUserServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private AuditLogRepository auditLogRepository;
+
     @InjectMocks
     private AdminUserService adminUserService;
 
     @Test
-    void toggleBlockSwitchesBetweenActiveAndBlocked() {
+    void toggleBlockSwitchesBetweenActiveAndBlockedAndLogsEachTransition() {
         User user = new User("user@example.com", "secret-hash", new Role("User"));
+        User admin = new User("admin@example.com", "secret-hash", new Role("Admin"));
         user.setStatus("ACTIVE");
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findById(9L)).thenReturn(Optional.of(admin));
 
-        var blocked = adminUserService.toggleBlock(1L);
+        var blocked = adminUserService.toggleBlock(1L, 9L);
         assertEquals("BLOCKED", blocked.status());
         assertEquals("user@example.com", blocked.name());
         assertEquals("User", blocked.role());
+        assertAuditEvent("USER_BLOCKED", user, admin, "ACTIVE -> BLOCKED");
 
-        var active = adminUserService.toggleBlock(1L);
+        var active = adminUserService.toggleBlock(1L, 9L);
         assertEquals("ACTIVE", active.status());
+        assertAuditEvent("USER_UNBLOCKED", user, admin, "BLOCKED -> ACTIVE");
     }
 
     @Test
@@ -48,30 +64,51 @@ class AdminUserServiceTest {
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
-                () -> adminUserService.toggleBlock(2L));
+                () -> adminUserService.toggleBlock(2L, 9L));
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(auditLogRepository, never()).save(any(AuditLog.class));
     }
 
     @Test
     void approvingPendingManagerActivatesTheAccount() {
         User user = new User("manager@example.com", "secret-hash", new Role("MANAGER"));
+        User admin = new User("admin@example.com", "secret-hash", new Role("Admin"));
         user.setStatus("PENDING");
         when(userRepository.findById(4L)).thenReturn(Optional.of(user));
+        when(userRepository.findById(9L)).thenReturn(Optional.of(admin));
 
-        var approved = adminUserService.approveManager(4L);
+        var approved = adminUserService.approveManager(4L, 9L);
 
         assertEquals("ACTIVE", approved.status());
         assertEquals("ACTIVE", user.getStatus());
+        assertAuditEvent("MANAGER_APPROVED", user, admin, "PENDING -> ACTIVE");
     }
 
     @Test
     void deletingUserDelegatesToRepositoryAfterCheckingItExists() {
         User user = new User("user@example.com", "secret-hash", new Role("User"));
+        User admin = new User("admin@example.com", "secret-hash", new Role("Admin"));
         when(userRepository.findById(3L)).thenReturn(Optional.of(user));
+        when(userRepository.findById(9L)).thenReturn(Optional.of(admin));
 
-        adminUserService.deleteUser(3L);
+        adminUserService.deleteUser(3L, 9L);
 
-        verify(userRepository).delete(user);
+        InOrder deletionOrder = inOrder(auditLogRepository, userRepository);
+        deletionOrder.verify(auditLogRepository).save(any(AuditLog.class));
+        deletionOrder.verify(userRepository).delete(user);
+        assertAuditEvent("USER_DELETED", user, admin, "Cont șters");
+    }
+
+    private void assertAuditEvent(String action, User target, User admin, String details) {
+        ArgumentCaptor<AuditLog> auditLogCaptor = ArgumentCaptor.forClass(AuditLog.class);
+        verify(auditLogRepository, atLeastOnce()).save(auditLogCaptor.capture());
+        AuditLog auditLog = auditLogCaptor.getValue();
+        assertEquals(action, auditLog.getAction());
+        assertSame(target, auditLog.getTargetUser());
+        assertSame(admin, auditLog.getAdminUser());
+        assertEquals(target.getEmail(), auditLog.getTargetUserEmail());
+        assertEquals(admin.getEmail(), auditLog.getAdminUserEmail());
+        assertEquals(details, auditLog.getDetails());
     }
 }

@@ -2,12 +2,22 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 
+const auditActionLabels = {
+  USER_BLOCKED: 'Utilizator blocat',
+  USER_UNBLOCKED: 'Utilizator deblocat',
+  MANAGER_APPROVED: 'Manager aprobat',
+  USER_DELETED: 'Utilizator șters'
+};
+
 function AdminUsersPage() {
   const [search, setSearch] = useState('');
   const [users, setUsers] = useState([]);
+  const [auditHistory, setAuditHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [auditLoading, setAuditLoading] = useState(true);
   const [busyUserId, setBusyUserId] = useState(null);
   const [error, setError] = useState('');
+  const [auditError, setAuditError] = useState('');
   const navigate = useNavigate();
 
   const loadUsers = useCallback(async (query = '') => {
@@ -23,9 +33,23 @@ function AdminUsersPage() {
     }
   }, []);
 
+  const loadAuditHistory = useCallback(async () => {
+    setAuditLoading(true);
+    setAuditError('');
+    try {
+      const response = await api.get('/admin/audit-logs');
+      setAuditHistory(response.data);
+    } catch (requestError) {
+      setAuditError(requestError.response?.data?.message || 'Istoricul acțiunilor nu a putut fi încărcat.');
+    } finally {
+      setAuditLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadUsers();
-  }, [loadUsers]);
+    loadAuditHistory();
+  }, [loadAuditHistory, loadUsers]);
 
   const searchUsers = (event) => {
     event.preventDefault();
@@ -40,6 +64,7 @@ function AdminUsersPage() {
       setUsers((currentUsers) => currentUsers.map((item) => (
         item.id === user.id ? response.data : item
       )));
+      await loadAuditHistory();
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Statusul utilizatorului nu a putut fi schimbat.');
     } finally {
@@ -55,6 +80,7 @@ function AdminUsersPage() {
       setUsers((currentUsers) => currentUsers.map((item) => (
         item.id === user.id ? response.data : item
       )));
+      await loadAuditHistory();
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Cererea managerului nu a putut fi aprobată.');
     } finally {
@@ -71,6 +97,7 @@ function AdminUsersPage() {
     try {
       await api.delete(`/admin/users/${user.id}`);
       setUsers((currentUsers) => currentUsers.filter((item) => item.id !== user.id));
+      await loadAuditHistory();
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Utilizatorul nu a putut fi șters.');
     } finally {
@@ -165,6 +192,38 @@ function AdminUsersPage() {
             </tbody>
           </table>
         </div>
+        <section className="admin-audit-history">
+          <h2>Istoric acțiuni administrative</h2>
+          {auditError && <p className="error" role="alert">{auditError}</p>}
+          <div className="admin-users-table-wrap">
+            <table className="admin-users-table" aria-label="Istoric acțiuni administrative">
+              <thead>
+                <tr>
+                  <th>Acțiune</th>
+                  <th>Administrator</th>
+                  <th>Utilizator vizat</th>
+                  <th>Detalii</th>
+                  <th>Data</th>
+                </tr>
+              </thead>
+              <tbody>
+                {auditLoading ? (
+                  <tr><td colSpan="5">Se încarcă istoricul...</td></tr>
+                ) : auditHistory.length === 0 ? (
+                  <tr><td colSpan="5">Nu există acțiuni administrative înregistrate.</td></tr>
+                ) : auditHistory.map((entry) => (
+                  <tr key={entry.id}>
+                    <td>{auditActionLabels[entry.action] || entry.action}</td>
+                    <td>{entry.adminUserEmail}</td>
+                    <td>{entry.targetUserEmail}</td>
+                    <td>{entry.details}</td>
+                    <td>{new Date(entry.timestamp).toLocaleString('ro-RO')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
     </main>
   );

@@ -21,6 +21,12 @@ public class AuditLog {
     @JoinColumn(name = "admin_user_id")
     private User adminUser;
 
+    @Column(name = "target_user_email", length = 254)
+    private String targetUserEmail;
+
+    @Column(name = "admin_user_email", length = 254)
+    private String adminUserEmail;
+
     @Column(nullable = false)
     private Instant timestamp;
 
@@ -28,6 +34,21 @@ public class AuditLog {
     private String details;
 
     protected AuditLog() {
+    }
+
+    public AuditLog(
+            String action,
+            User targetUser,
+            User adminUser,
+            String targetUserEmail,
+            String adminUserEmail,
+            String details) {
+        this.action = action;
+        this.targetUser = targetUser;
+        this.adminUser = adminUser;
+        this.targetUserEmail = targetUserEmail;
+        this.adminUserEmail = adminUserEmail;
+        this.details = details;
     }
 
     @PrePersist
@@ -57,12 +78,28 @@ public class AuditLog {
         this.targetUser = targetUser;
     }
 
+    public String getTargetUserEmail() {
+        return targetUserEmail;
+    }
+
+    public void setTargetUserEmail(String targetUserEmail) {
+        this.targetUserEmail = targetUserEmail;
+    }
+
     public User getAdminUser() {
         return adminUser;
     }
 
     public void setAdminUser(User adminUser) {
         this.adminUser = adminUser;
+    }
+
+    public String getAdminUserEmail() {
+        return adminUserEmail;
+    }
+
+    public void setAdminUserEmail(String adminUserEmail) {
+        this.adminUserEmail = adminUserEmail;
     }
 
     public Instant getTimestamp() {
