@@ -19,6 +19,9 @@ public class Voucher {
     @Column(name = "is_used", nullable = false)
     private boolean used;
 
+    @Column(name = "is_expired", nullable = false)
+    private boolean expired;
+
     @Column(name = "used_date")
     private Instant usedDate;
 
@@ -71,6 +74,14 @@ public class Voucher {
 
     public void setUsed(boolean used) {
         this.used = used;
+    }
+
+    public boolean isExpired() {
+        return expired;
+    }
+
+    public void setExpired(boolean expired) {
+        this.expired = expired;
     }
 
     public Instant getUsedDate() {
