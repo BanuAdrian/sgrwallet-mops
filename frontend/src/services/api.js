@@ -9,7 +9,11 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('sgr_token');
-  const isPublicAuthRequest = ['/auth/login', '/auth/register'].includes(config.url);
+  const isPublicAuthRequest = [
+    '/auth/login',
+    '/auth/register',
+    '/auth/register-manager'
+  ].includes(config.url);
   if (token && !isPublicAuthRequest) {
     config.headers.Authorization = `Bearer ${token}`;
   }

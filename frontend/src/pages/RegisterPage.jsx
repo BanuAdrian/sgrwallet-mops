@@ -57,6 +57,7 @@ function RegisterPage() {
           <button disabled={loading}>{loading ? 'Se creează contul...' : 'Creează contul'}</button>
         </form>
         <p className="switch-link">Ai deja cont? <Link to="/">Autentifică-te</Link></p>
+        <p className="switch-link">Reprezinți un magazin? <Link to="/register-manager">Solicită un cont magazin</Link></p>
       </section>
     </main>
   );

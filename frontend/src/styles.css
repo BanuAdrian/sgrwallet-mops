@@ -858,7 +858,118 @@ p {
   text-align: center;
 }
 
+.admin-users-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.admin-users-heading h1 {
+  margin: 0;
+  font-size: clamp(1.65rem, 4vw, 2rem);
+}
+
+.admin-users-search {
+  display: flex;
+  align-items: end;
+  gap: 0.6rem;
+  width: min(100%, 30rem);
+}
+
+.admin-users-search label {
+  flex: 1;
+}
+
+.admin-users-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.admin-users-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-users-table th,
+.admin-users-table td {
+  padding: 0.8rem;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.admin-users-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.78rem;
+}
+
+.admin-users-table td {
+  font-size: 0.84rem;
+}
+
+.admin-users-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-user-status {
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.admin-user-store {
+  display: block;
+  margin-top: 0.2rem;
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.admin-user-status.active {
+  color: #047857;
+}
+
+.admin-user-status.pending {
+  color: #a16207;
+}
+
+.admin-user-status.blocked {
+  color: #b91c1c;
+}
+
+.admin-user-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.admin-user-actions button {
+  padding: 0.5rem 0.65rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.admin-user-actions .admin-user-delete {
+  background: #b91c1c;
+}
+
 @media (max-width: 520px) {
+  .admin-users-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-users-search {
+    width: 100%;
+  }
+
+  .admin-users-table th,
+  .admin-users-table td {
+    padding: 0.65rem;
+  }
+
   .wallet-header {
     min-height: 3.75rem;
     padding: 0 1rem;

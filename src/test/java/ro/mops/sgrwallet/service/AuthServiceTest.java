@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 import ro.mops.sgrwallet.dto.AuthDtos.AuthResponse;
 import ro.mops.sgrwallet.dto.AuthDtos.LoginRequest;
+import ro.mops.sgrwallet.dto.AuthDtos.ManagerRegistrationRequest;
 import ro.mops.sgrwallet.dto.AuthDtos.RegisterRequest;
 import ro.mops.sgrwallet.model.Role;
 import ro.mops.sgrwallet.model.User;
@@ -81,6 +82,28 @@ class AuthServiceTest {
     }
 
     @Test
+    void registerManagerCreatesPendingManagerWithHashedPasswordAndContactDetails() {
+        Role role = new Role("MANAGER");
+        when(userRepository.existsByEmailIgnoreCase("manager@example.com")).thenReturn(false);
+        when(roleRepository.findByNameIgnoreCase("MANAGER")).thenReturn(Optional.of(role));
+        when(passwordEncoder.encode("password123")).thenReturn("hashed-password");
+
+        authService.registerManager(new ManagerRegistrationRequest(
+                " Magazin ", " Reprezentant ", " MANAGER@example.com ", "password123", " 0712345678 "));
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        User saved = captor.getValue();
+        assertEquals("manager@example.com", saved.getEmail());
+        assertEquals("hashed-password", saved.getPasswordHash());
+        assertEquals("PENDING", saved.getStatus());
+        assertEquals("Magazin", saved.getRequestedStoreName());
+        assertEquals("Reprezentant", saved.getRepresentativeName());
+        assertEquals("0712345678", saved.getPhone());
+        assertSame(role, saved.getRole());
+    }
+
+    @Test
     void loginReturnsJwtForValidCredentials() {
         Role role = new Role("User");
         User user = mock(User.class);
@@ -129,6 +152,24 @@ class AuthServiceTest {
         );
 
         assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
+        assertEquals("Acest cont a fost blocat.", exception.getReason());
+    }
+
+    @Test
+    void loginRejectsPendingManagerWithApprovalMessage() {
+        User user = mock(User.class);
+        when(user.getPasswordHash()).thenReturn("hashed-password");
+        when(user.getStatus()).thenReturn("PENDING");
+        when(userRepository.findByEmailIgnoreCase("manager@example.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password123", "hashed-password")).thenReturn(true);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> authService.login(new LoginRequest("manager@example.com", "password123"))
+        );
+
+        assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
+        assertEquals("Contul de manager așteaptă aprobarea unui administrator.", exception.getReason());
     }
 
     private void assertJwtContainsExpectedClaims(String token) {

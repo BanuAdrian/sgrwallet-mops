@@ -20,7 +20,16 @@ public class User {
     private String passwordHash;
 
     @Column(nullable = false, length = 20)
-    private String status = "Active";
+    private String status = "ACTIVE";
+
+    @Column(name = "representative_name", length = 120)
+    private String representativeName;
+
+    @Column(name = "requested_store_name", length = 160)
+    private String requestedStoreName;
+
+    @Column(length = 32)
+    private String phone;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "role_id", nullable = false)
@@ -78,6 +87,30 @@ public class User {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getRepresentativeName() {
+        return representativeName;
+    }
+
+    public void setRepresentativeName(String representativeName) {
+        this.representativeName = representativeName;
+    }
+
+    public String getRequestedStoreName() {
+        return requestedStoreName;
+    }
+
+    public void setRequestedStoreName(String requestedStoreName) {
+        this.requestedStoreName = requestedStoreName;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
     }
 
     public Role getRole() {

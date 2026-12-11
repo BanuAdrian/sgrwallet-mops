@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import ro.mops.sgrwallet.dto.AuthDtos.AuthResponse;
 import ro.mops.sgrwallet.dto.AuthDtos.LoginRequest;
+import ro.mops.sgrwallet.dto.AuthDtos.ManagerRegistrationRequest;
 import ro.mops.sgrwallet.dto.AuthDtos.RegisterRequest;
 import ro.mops.sgrwallet.model.Role;
 import ro.mops.sgrwallet.model.User;
@@ -24,6 +25,7 @@ import ro.mops.sgrwallet.repository.UserRepository;
 @Service
 public class AuthService {
     private static final String USER_ROLE = "User";
+    private static final String MANAGER_ROLE = "MANAGER";
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
@@ -62,6 +64,25 @@ public class AuthService {
         userRepository.save(user);
     }
 
+    @Transactional
+    public void registerManager(ManagerRegistrationRequest request) {
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Acest email este deja folosit.");
+        }
+
+        Role role = roleRepository.findByNameIgnoreCase(MANAGER_ROLE)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.INTERNAL_SERVER_ERROR, "Rolurile aplicației nu sunt configurate."));
+
+        User user = new User(email, passwordEncoder.encode(request.password()), role);
+        user.setStatus("PENDING");
+        user.setRequestedStoreName(request.storeName().trim());
+        user.setRepresentativeName(request.representativeName().trim());
+        user.setPhone(request.phone().trim());
+        userRepository.save(user);
+    }
+
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
@@ -71,13 +92,13 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email sau parolă incorectă.");
         }
-        if ("Blocked".equalsIgnoreCase(user.getStatus())) {
+        if ("BLOCKED".equalsIgnoreCase(user.getStatus())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Contul tău a fost blocat. Contactează administratorul.");
+                    "Acest cont a fost blocat.");
         }
-        if ("Pending".equalsIgnoreCase(user.getStatus())) {
+        if ("PENDING".equalsIgnoreCase(user.getStatus())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Contul tău urmează să fie aprobat de un administrator. Te rugăm să aștepți.");
+                    "Contul de manager așteaptă aprobarea unui administrator.");
         }
 
         Instant now = Instant.now();
