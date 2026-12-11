@@ -1,7 +1,7 @@
 # Testing
 
 This document describes the testing approach used for Check-in 2 and the
-US-06, US-12A, US-12B and US-13 implementations in Check-in 3.
+US-06, US-09, US-12A, US-12B and US-13 implementations in Check-in 3.
 
 ## Automated test cases
 
@@ -20,7 +20,7 @@ US-06, US-12A, US-12B and US-13 implementations in Check-in 3.
 - [Registration returns HTTP 201](src/test/java/ro/mops/sgrwallet/controller/AuthControllerTest.java#L29)
 - [Login returns the authentication response](src/test/java/ro/mops/sgrwallet/controller/AuthControllerTest.java#L40)
 
-**[`VoucherServiceTest`](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java) (15 tests)**
+**[`VoucherServiceTest`](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java) (17 tests)**
 
 - [Valid manual voucher persistence](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L55)
 - [Required voucher code validation](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L85)
@@ -37,13 +37,23 @@ US-06, US-12A, US-12B and US-13 implementations in Check-in 3.
 - [Rejecting a duplicate code with whitespace or different case](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L351)
 - [Calculating user totals at the current time](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java#L266)
 - [US-12B: querying the last twelve calendar months](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java)
+- [US-09: rejecting marking an expired voucher as used](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java)
+- [US-09: reporting expired status in user voucher responses](src/test/java/ro/mops/sgrwallet/service/VoucherServiceTest.java)
 
-**[`VoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java) (4 tests)**
+**Automatic expiry (9 tests)**
+
+- [`VoucherExpiryEvaluatorTest`](src/test/java/ro/mops/sgrwallet/service/VoucherExpiryEvaluatorTest.java) (5 tests) verifies overdue expiry detection, exact boundary instant expiry, active future vouchers, persisted expired flag precedence, and used vouchers.
+- [`VoucherExpirySchedulerTest`](src/test/java/ro/mops/sgrwallet/service/VoucherExpirySchedulerTest.java) (2 tests) verifies the scheduled job marks overdue vouchers using the injected UTC clock and declares a valid Spring `@Scheduled` cron expression.
+- [`VoucherExpiryRepositoryTest`](src/test/java/ro/mops/sgrwallet/repository/VoucherExpiryRepositoryTest.java) (1 test) verifies the bulk JPQL update marks only unused vouchers with `expiryDate <= now` as expired.
+- [`VoucherExpiryMigrationTest`](src/test/java/ro/mops/sgrwallet/repository/VoucherExpiryMigrationTest.java) (1 test) verifies Flyway migration `V4__add_voucher_expired_flag.sql` adds `is_expired` and backfills already-expired unused vouchers.
+
+**[`VoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java) (5 tests)**
 
 - [Grouping active voucher amounts by store and overall](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L22)
 - [US-12A: summing all recorded vouchers for lifetime savings](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java)
 - [Excluding vouchers expiring at the current instant](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L43)
 - [Returning zero totals when no vouchers exist](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java#L54)
+- [US-09: excluding persisted expired vouchers from available balance while preserving lifetime savings](src/test/java/ro/mops/sgrwallet/service/VoucherTotalsCalculatorTest.java)
 
 **[`MonthlyVoucherTotalsCalculatorTest`](src/test/java/ro/mops/sgrwallet/service/MonthlyVoucherTotalsCalculatorTest.java) (1 test)**
 
@@ -67,7 +77,7 @@ US-06, US-12A, US-12B and US-13 implementations in Check-in 3.
 
 ### Frontend (React / Vitest)
 
-**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (11 tests)**
+**[`DashboardPage.test.jsx`](frontend/src/pages/DashboardPage.test.jsx) (12 tests)**
 
 - Barcode rendering, available balance and store totals
 - Lifetime savings separate from available balance
@@ -96,9 +106,9 @@ US-06, US-12A, US-12B and US-13 implementations in Check-in 3.
 - [Return extracted fields from scan API](ocr-service/tests/test_api.py#L18)
 
 These tests cover the acceptance criteria for US-01A, US-01B, US-04, US-16,
-US-05A, US-05B, US-08, US-06, US-12A, US-12B and US-13.
+US-05A, US-05B, US-08, US-06, US-09, US-12A, US-12B and US-13.
 
-### US-06, US-12A, US-12B and US-13 TDD cycles
+### US-06, US-09, US-12A, US-12B and US-13 TDD cycles
 
 The calculator tests were written first and initially failed because the
 calculator and response type did not exist. The implementation was then added
@@ -120,6 +130,14 @@ For US-13, the leaderboard query and ranking tests were written first. The
 implementation adds a UTC calendar-month aggregation for active user accounts,
 ranks by total voucher value with a stable user-ID tie-breaker, and masks email
 addresses in the dashboard response.
+
+For US-09, failing unit, repository, migration and service tests were written
+first in the RED phase for overdue date checks, the `@Scheduled` UTC cron job,
+and blocking expired voucher usage. The GREEN phase added Flyway migration V4
+(`is_expired`), `VoucherExpiryEvaluator`, `VoucherExpiryScheduler`, and expiry
+enforcement in `VoucherService` and `VoucherList`. The REFACTOR phase unified
+expiry checks through `VoucherExpiryEvaluator` across `VoucherTotalsCalculator`
+and `VoucherService`.
 
 ## Test tools
 

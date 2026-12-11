@@ -74,6 +74,19 @@ class VoucherTotalsCalculatorTest {
         assertEquals(List.of(), result.storeTotals());
     }
 
+    @Test
+    @DisplayName("US-09: Exclude bonul marcat expirat in baza de date din soldul disponibil dar il pastreaza in total economisit")
+    void shouldExcludePersistedExpiredVoucherFromAvailableBalance() {
+        Voucher expiredByCron = createVoucher("Lidl", "7.50", false, "2026-12-31T23:59:59Z");
+        expiredByCron.setExpired(true);
+
+        VoucherTotalsResponse result = calculator.calculate(List.of(expiredByCron), now);
+
+        assertEquals(0, BigDecimal.ZERO.compareTo(result.totalAmount()));
+        assertEquals(0, new BigDecimal("7.50").compareTo(result.totalSaved()));
+        assertEquals(List.of(), result.storeTotals());
+    }
+
     private Voucher createVoucher(String storeName, String amount, boolean used, String expiryDate) {
         Voucher voucher = new Voucher();
         voucher.setValue(new BigDecimal(amount));

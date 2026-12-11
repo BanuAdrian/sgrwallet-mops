@@ -127,12 +127,7 @@ public class VoucherService {
                         "Bonul nu a fost gasit."
                 ));
 
-        if (voucher.isUsed()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Bonul a fost deja folosit.");
-        }
-        if (voucherExpiryEvaluator.isExpired(voucher, clock.instant())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Bonul a expirat si nu mai poate fi folosit.");
-        }
+        ensureVoucherCanBeUsed(voucher);
 
         voucher.setUsed(true);
         voucher.setUsedDate(clock.instant());
@@ -160,6 +155,15 @@ public class VoucherService {
     private void ensureVoucherCodeIsUnique(String normalizedVoucherCode) {
         if (voucherRepository.existsByVoucherCodeIgnoreCase(normalizedVoucherCode)) {
             throw new DuplicateVoucherException(DUPLICATE_VOUCHER_MESSAGE);
+        }
+    }
+
+    private void ensureVoucherCanBeUsed(Voucher voucher) {
+        if (voucher.isUsed()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Bonul a fost deja folosit.");
+        }
+        if (voucherExpiryEvaluator.isExpired(voucher, clock.instant())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Bonul a expirat si nu mai poate fi folosit.");
         }
     }
 
