@@ -13,6 +13,19 @@ public record VoucherResponse(
         Instant expiryDate,
         Instant addedDate,
         boolean used,
+        boolean expired,
         VoucherSource source
 ) {
+    public VoucherResponse(
+            Long id,
+            String voucherCode,
+            String storeName,
+            BigDecimal amount,
+            Instant expiryDate,
+            Instant addedDate,
+            boolean used,
+            VoucherSource source
+    ) {
+        this(id, voucherCode, storeName, amount, expiryDate, addedDate, used, false, source);
+    }
 }

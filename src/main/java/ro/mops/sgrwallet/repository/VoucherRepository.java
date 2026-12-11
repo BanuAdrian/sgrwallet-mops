@@ -3,6 +3,7 @@ package ro.mops.sgrwallet.repository;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import ro.mops.sgrwallet.dto.MonthlyLeaderboardRow;
@@ -49,4 +50,14 @@ public interface VoucherRepository extends JpaRepository<Voucher, Long> {
             @Param("voucherId") Long voucherId,
             @Param("userId") Long userId
     );
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update Voucher voucher
+            set voucher.expired = true
+            where voucher.used = false
+                and voucher.expired = false
+                and voucher.expiryDate <= :now
+            """)
+    int markExpiredVouchers(@Param("now") Instant now);
 }

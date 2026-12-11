@@ -11,13 +11,15 @@ import java.util.TreeMap;
 
 public final class VoucherTotalsCalculator {
 
+    private final VoucherExpiryEvaluator expiryEvaluator = new VoucherExpiryEvaluator();
+
     public VoucherTotalsResponse calculate(List<Voucher> vouchers, Instant now) {
         Map<String, BigDecimal> totalsByStore = new TreeMap<>();
         BigDecimal totalSaved = BigDecimal.ZERO;
 
         for (Voucher voucher : vouchers) {
             totalSaved = totalSaved.add(voucher.getValue());
-            if (!isActive(voucher, now)) {
+            if (!expiryEvaluator.isActive(voucher, now)) {
                 continue;
             }
             totalsByStore.merge(
@@ -35,9 +37,5 @@ public final class VoucherTotalsCalculator {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return new VoucherTotalsResponse(totalAmount, totalSaved, storeTotals);
-    }
-
-    private static boolean isActive(Voucher voucher, Instant now) {
-        return !voucher.isUsed() && voucher.getExpiryDate().isAfter(now);
     }
 }
