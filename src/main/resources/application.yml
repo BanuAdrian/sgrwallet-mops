@@ -23,3 +23,5 @@ app:
   jwt:
     secret: ${JWT_SECRET:dev-only-change-this-secret-before-production-12345}
     expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}
+  voucher:
+    expiry-cron: ${VOUCHER_EXPIRY_CRON:0 0 * * * *}

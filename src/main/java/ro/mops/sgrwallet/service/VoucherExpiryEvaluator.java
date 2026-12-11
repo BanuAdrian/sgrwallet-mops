@@ -7,10 +7,14 @@ import java.time.Instant;
 public final class VoucherExpiryEvaluator {
 
     public boolean isExpired(Voucher voucher, Instant now) {
-        return false;
+        if (voucher == null) {
+            return false;
+        }
+        return voucher.isExpired()
+                || (voucher.getExpiryDate() != null && !voucher.getExpiryDate().isAfter(now));
     }
 
     public boolean isActive(Voucher voucher, Instant now) {
-        return false;
+        return voucher != null && !voucher.isUsed() && !isExpired(voucher, now);
     }
 }

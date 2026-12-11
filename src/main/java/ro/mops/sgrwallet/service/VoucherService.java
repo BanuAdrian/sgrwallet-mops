@@ -46,6 +46,7 @@ public class VoucherService {
     private final VoucherTotalsCalculator voucherTotalsCalculator = new VoucherTotalsCalculator();
     private final MonthlyVoucherTotalsCalculator monthlyVoucherTotalsCalculator =
             new MonthlyVoucherTotalsCalculator();
+    private final VoucherExpiryEvaluator voucherExpiryEvaluator = new VoucherExpiryEvaluator();
 
     @Autowired
     public VoucherService(VoucherRepository voucherRepository,
@@ -80,6 +81,7 @@ public class VoucherService {
         voucher.setValue(request.amount());
         voucher.setExpiryDate(expiryInstant);
         voucher.setUsed(false);
+        voucher.setExpired(false);
         voucher.setSource(VoucherSource.MANUAL);
         voucher.setUser(user);
         voucher.setBusinessStore(store);
@@ -127,6 +129,9 @@ public class VoucherService {
 
         if (voucher.isUsed()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Bonul a fost deja folosit.");
+        }
+        if (voucherExpiryEvaluator.isExpired(voucher, clock.instant())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Bonul a expirat si nu mai poate fi folosit.");
         }
 
         voucher.setUsed(true);
@@ -211,6 +216,7 @@ public class VoucherService {
                 voucher.getExpiryDate(),
                 voucher.getAddedDate(),
                 voucher.isUsed(),
+                voucherExpiryEvaluator.isExpired(voucher, clock.instant()),
                 voucher.getSource()
         );
     }

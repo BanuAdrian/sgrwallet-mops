@@ -52,6 +52,12 @@ public interface VoucherRepository extends JpaRepository<Voucher, Long> {
     );
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update Voucher voucher set voucher.expired = false where 1 = 0 and voucher.expiryDate <= :now")
+    @Query("""
+            update Voucher voucher
+            set voucher.expired = true
+            where voucher.used = false
+                and voucher.expired = false
+                and voucher.expiryDate <= :now
+            """)
     int markExpiredVouchers(@Param("now") Instant now);
 }

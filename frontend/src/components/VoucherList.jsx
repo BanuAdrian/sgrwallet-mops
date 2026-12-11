@@ -3,7 +3,8 @@ import Barcode from 'react-barcode';
 import PropTypes from 'prop-types';
 
 function isExpired(voucher) {
-  return voucher.expiryDate && new Date(voucher.expiryDate).getTime() < Date.now();
+  return Boolean(voucher.expired)
+    || Boolean(voucher.expiryDate && new Date(voucher.expiryDate).getTime() <= Date.now());
 }
 
 function getStoreBrand(storeName) {
@@ -221,7 +222,8 @@ VoucherList.propTypes = {
     voucherCode: PropTypes.string.isRequired,
     amount: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
     expiryDate: PropTypes.string,
-    used: PropTypes.bool.isRequired
+    used: PropTypes.bool.isRequired,
+    expired: PropTypes.bool
   })).isRequired,
   onMarkUsed: PropTypes.func.isRequired,
   onScanClick: PropTypes.func.isRequired,
