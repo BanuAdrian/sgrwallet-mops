@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Barcode from 'react-barcode';
 import PropTypes from 'prop-types';
-
-function isExpired(voucher) {
-  return voucher.expiryDate && new Date(voucher.expiryDate).getTime() < Date.now();
-}
+import VoucherFilters from './VoucherFilters';
+import {
+  DEFAULT_VOUCHER_FILTERS,
+  filterAndSortVouchers,
+  formatExpiryDate,
+  getUniqueStores,
+  isVoucherExpired
+} from '../utils/voucherFilters';
 
 function getStoreBrand(storeName) {
   const name = storeName.toLowerCase();
@@ -25,9 +29,19 @@ function VoucherList({
   storeTotals
 }) {
   const [selectedVoucher, setSelectedVoucher] = useState(null);
+  const [filters, setFilters] = useState(DEFAULT_VOUCHER_FILTERS);
   const closeButtonRef = useRef(null);
   const returnFocusRef = useRef(null);
-  const availableCount = vouchers.filter((voucher) => !voucher.used && !isExpired(voucher)).length;
+  const availableCount = vouchers.filter((voucher) => !voucher.used && !isVoucherExpired(voucher)).length;
+  const stores = useMemo(() => getUniqueStores(vouchers), [vouchers]);
+  const visibleVouchers = useMemo(
+    () => filterAndSortVouchers(vouchers, filters),
+    [vouchers, filters]
+  );
+
+  const resetFilters = () => {
+    setFilters(DEFAULT_VOUCHER_FILTERS);
+  };
 
   useEffect(() => {
     if (!selectedVoucher) {
@@ -109,45 +123,77 @@ function VoucherList({
           <span>Scanează un bon sau adaugă-l manual.</span>
         </div>
       ) : (
-        <ul className="wallet-voucher-list" aria-label="Lista bonurilor">
-          {vouchers.map((voucher) => {
-            const isPending = pendingVoucherId === voucher.id;
-            const expired = isExpired(voucher);
-            const disabled = voucher.used || expired || isPending;
-            return (
-              <li className="wallet-voucher-item" key={voucher.id}>
-                <button
-                  className={`wallet-voucher-open ${voucher.used ? 'used' : expired ? 'expired' : ''}`}
-                  type="button"
-                  disabled={disabled}
-                  onClick={(event) => openVoucher(voucher, event)}
-                  aria-label={`Afișează bonul de la ${voucher.storeName}, ${Number(voucher.amount).toFixed(2)} RON`}
-                >
-                  <span className={`wallet-store-logo ${getStoreBrand(voucher.storeName)}`} aria-hidden="true">
-                    {voucher.storeName.charAt(0).toUpperCase()}
-                  </span>
-                  <span className="wallet-voucher-info">
-                    <strong>{voucher.storeName}</strong>
-                    <span className={`wallet-voucher-state ${voucher.used ? 'used' : expired ? 'expired' : 'available'}`}>
-                      {voucher.used ? 'Folosit' : expired ? 'Expirat' : 'Disponibil'}
-                    </span>
-                  </span>
-                  <strong className="wallet-voucher-amount">
-                    {Number(voucher.amount).toFixed(2)} <small>RON</small>
-                  </strong>
-                  {!disabled && (
-                    <span className="wallet-voucher-actions" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none">
-                        <path d="M3 5v14m3-14v14m3-14v14m3-14v14m3-14v14m3-14v14m3-14v14" />
-                      </svg>
-                      <span>›</span>
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <VoucherFilters
+            filters={filters}
+            stores={stores}
+            filteredCount={visibleVouchers.length}
+            totalCount={vouchers.length}
+            onChange={setFilters}
+            onReset={resetFilters}
+          />
+
+          {visibleVouchers.length === 0 ? (
+            <div className="wallet-empty wallet-empty-filtered">
+              <p>Niciun bon nu corespunde filtrelor selectate.</p>
+              <button
+                type="button"
+                className="wallet-filter-reset"
+                onClick={resetFilters}
+              >
+                Resetează filtrele
+              </button>
+            </div>
+          ) : (
+            <ul className="wallet-voucher-list" aria-label="Lista bonurilor">
+              {visibleVouchers.map((voucher) => {
+                const isPending = pendingVoucherId === voucher.id;
+                const expired = isVoucherExpired(voucher);
+                const disabled = voucher.used || expired || isPending;
+                const formattedExpiry = formatExpiryDate(voucher.expiryDate);
+                return (
+                  <li className="wallet-voucher-item" key={voucher.id}>
+                    <button
+                      className={`wallet-voucher-open ${voucher.used ? 'used' : expired ? 'expired' : ''}`}
+                      type="button"
+                      disabled={disabled}
+                      onClick={(event) => openVoucher(voucher, event)}
+                      aria-label={`Afișează bonul de la ${voucher.storeName}, ${Number(voucher.amount).toFixed(2)} RON`}
+                    >
+                      <span className={`wallet-store-logo ${getStoreBrand(voucher.storeName)}`} aria-hidden="true">
+                        {voucher.storeName.charAt(0).toUpperCase()}
+                      </span>
+                      <span className="wallet-voucher-info">
+                        <strong>{voucher.storeName}</strong>
+                        <span className="wallet-voucher-meta">
+                          <span className={`wallet-voucher-state ${voucher.used ? 'used' : expired ? 'expired' : 'available'}`}>
+                            {voucher.used ? 'Folosit' : expired ? 'Expirat' : 'Disponibil'}
+                          </span>
+                          {formattedExpiry && (
+                            <span className="wallet-voucher-expiry">
+                              Expiră: {formattedExpiry}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                      <strong className="wallet-voucher-amount">
+                        {Number(voucher.amount).toFixed(2)} <small>RON</small>
+                      </strong>
+                      {!disabled && (
+                        <span className="wallet-voucher-actions" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none">
+                            <path d="M3 5v14m3-14v14m3-14v14m3-14v14m3-14v14m3-14v14m3-14v14" />
+                          </svg>
+                          <span>›</span>
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
 
       {selectedVoucher && (
@@ -221,7 +267,9 @@ VoucherList.propTypes = {
     voucherCode: PropTypes.string.isRequired,
     amount: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
     expiryDate: PropTypes.string,
-    used: PropTypes.bool.isRequired
+    addedDate: PropTypes.string,
+    used: PropTypes.bool.isRequired,
+    expired: PropTypes.bool
   })).isRequired,
   onMarkUsed: PropTypes.func.isRequired,
   onScanClick: PropTypes.func.isRequired,
