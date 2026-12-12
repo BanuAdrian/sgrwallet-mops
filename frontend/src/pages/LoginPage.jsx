@@ -18,7 +18,7 @@ function LoginPage() {
       localStorage.setItem('sgr_token', data.token);
       localStorage.setItem('sgr_role', data.role);
       localStorage.setItem('sgr_email', data.email);
-      navigate('/dashboard');
+      navigate(data.role?.toUpperCase() === 'MANAGER' ? '/manager/statistics' : '/dashboard');
     } catch (error) {
       setError(error.response?.data?.message || 'Adresa de e-mail sau parola sunt incorecte.');
     } finally {

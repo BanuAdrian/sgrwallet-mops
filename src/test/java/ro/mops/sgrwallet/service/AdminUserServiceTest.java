@@ -11,14 +11,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import ro.mops.sgrwallet.model.AuditLog;
+import ro.mops.sgrwallet.model.BusinessStore;
 import ro.mops.sgrwallet.model.Role;
 import ro.mops.sgrwallet.model.User;
 import ro.mops.sgrwallet.repository.AuditLogRepository;
+import ro.mops.sgrwallet.repository.BusinessStoreRepository;
 import ro.mops.sgrwallet.repository.UserRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.inOrder;
@@ -33,6 +37,9 @@ class AdminUserServiceTest {
 
     @Mock
     private AuditLogRepository auditLogRepository;
+
+    @Mock
+    private BusinessStoreRepository businessStoreRepository;
 
     @InjectMocks
     private AdminUserService adminUserService;
@@ -71,18 +78,43 @@ class AdminUserServiceTest {
     }
 
     @Test
-    void approvingPendingManagerActivatesTheAccount() {
+    void approvingPendingManagerAssociatesItsExistingStoreAndActivatesTheAccount() {
         User user = new User("manager@example.com", "secret-hash", new Role("MANAGER"));
         User admin = new User("admin@example.com", "secret-hash", new Role("Admin"));
+        BusinessStore store = new BusinessStore("Lidl", "REG-LIDL");
         user.setStatus("PENDING");
+        user.setRequestedStoreName("Lidl");
         when(userRepository.findById(4L)).thenReturn(Optional.of(user));
         when(userRepository.findById(9L)).thenReturn(Optional.of(admin));
+        when(businessStoreRepository.findByNameIgnoreCase("Lidl")).thenReturn(Optional.of(store));
 
         var approved = adminUserService.approveManager(4L, 9L);
 
         assertEquals("ACTIVE", approved.status());
         assertEquals("ACTIVE", user.getStatus());
+        assertSame(store, user.getManagedStore());
+        verify(businessStoreRepository, never()).save(any(BusinessStore.class));
         assertAuditEvent("MANAGER_APPROVED", user, admin, "PENDING -> ACTIVE");
+    }
+
+    @Test
+    void approvingPendingManagerCreatesAndAssociatesStoreWhenItDoesNotExist() {
+        User user = new User("manager@example.com", "secret-hash", new Role("MANAGER"));
+        User admin = new User("admin@example.com", "secret-hash", new Role("Admin"));
+        user.setStatus("PENDING");
+        user.setRequestedStoreName("New Store");
+        when(userRepository.findById(4L)).thenReturn(Optional.of(user));
+        when(userRepository.findById(9L)).thenReturn(Optional.of(admin));
+        when(businessStoreRepository.findByNameIgnoreCase("New Store")).thenReturn(Optional.empty());
+        when(businessStoreRepository.save(any(BusinessStore.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var approved = adminUserService.approveManager(4L, 9L);
+
+        assertEquals("ACTIVE", approved.status());
+        assertEquals("New Store", user.getManagedStore().getName());
+        assertTrue(user.getManagedStore().getRegistryNumber().matches("REG-[0-9a-f]{8}"));
+        verify(businessStoreRepository).save(any(BusinessStore.class));
     }
 
     @Test
@@ -97,7 +129,25 @@ class AdminUserServiceTest {
         InOrder deletionOrder = inOrder(auditLogRepository, userRepository);
         deletionOrder.verify(auditLogRepository).save(any(AuditLog.class));
         deletionOrder.verify(userRepository).delete(user);
-        assertAuditEvent("USER_DELETED", user, admin, "Cont șters");
+        ArgumentCaptor<AuditLog> auditLogCaptor = ArgumentCaptor.forClass(AuditLog.class);
+        verify(auditLogRepository).save(auditLogCaptor.capture());
+        AuditLog auditLog = auditLogCaptor.getValue();
+        assertEquals("USER_DELETED", auditLog.getAction());
+        assertNull(auditLog.getTargetUser());
+        assertEquals(user.getEmail(), auditLog.getTargetUserEmail());
+        assertSame(admin, auditLog.getAdminUser());
+        assertEquals("Cont șters", auditLog.getDetails());
+    }
+
+    @Test
+    void administratorCannotDeleteTheirOwnAccount() {
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> adminUserService.deleteUser(9L, 9L));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(auditLogRepository, never()).save(any(AuditLog.class));
+        verify(userRepository, never()).delete(any(User.class));
     }
 
     private void assertAuditEvent(String action, User target, User admin, String details) {
