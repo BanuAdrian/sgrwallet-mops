@@ -46,6 +46,7 @@ public class VoucherService {
     private final VoucherTotalsCalculator voucherTotalsCalculator = new VoucherTotalsCalculator();
     private final MonthlyVoucherTotalsCalculator monthlyVoucherTotalsCalculator =
             new MonthlyVoucherTotalsCalculator();
+    private final VoucherExpiryEvaluator voucherExpiryEvaluator = new VoucherExpiryEvaluator();
 
     @Autowired
     public VoucherService(VoucherRepository voucherRepository,
@@ -80,6 +81,7 @@ public class VoucherService {
         voucher.setValue(request.amount());
         voucher.setExpiryDate(expiryInstant);
         voucher.setUsed(false);
+        voucher.setExpired(false);
         voucher.setSource(VoucherSource.MANUAL);
         voucher.setUser(user);
         voucher.setBusinessStore(store);
@@ -125,9 +127,7 @@ public class VoucherService {
                         "Bonul nu a fost gasit."
                 ));
 
-        if (voucher.isUsed()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Bonul a fost deja folosit.");
-        }
+        ensureVoucherCanBeUsed(voucher);
 
         voucher.setUsed(true);
         voucher.setUsedDate(clock.instant());
@@ -155,6 +155,15 @@ public class VoucherService {
     private void ensureVoucherCodeIsUnique(String normalizedVoucherCode) {
         if (voucherRepository.existsByVoucherCodeIgnoreCase(normalizedVoucherCode)) {
             throw new DuplicateVoucherException(DUPLICATE_VOUCHER_MESSAGE);
+        }
+    }
+
+    private void ensureVoucherCanBeUsed(Voucher voucher) {
+        if (voucher.isUsed()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Bonul a fost deja folosit.");
+        }
+        if (voucherExpiryEvaluator.isExpired(voucher, clock.instant())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Bonul a expirat si nu mai poate fi folosit.");
         }
     }
 
@@ -211,6 +220,7 @@ public class VoucherService {
                 voucher.getExpiryDate(),
                 voucher.getAddedDate(),
                 voucher.isUsed(),
+                voucherExpiryEvaluator.isExpired(voucher, clock.instant()),
                 voucher.getSource()
         );
     }

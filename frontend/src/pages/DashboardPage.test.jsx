@@ -175,6 +175,23 @@ describe('DashboardPage voucher usage', () => {
     })).toBeDisabled();
   });
 
+  it('treats a voucher marked expired by the backend as expired and disabled', async () => {
+    api.get.mockImplementation((path) => path === '/vouchers/totals'
+      ? Promise.resolve(totalsResponse)
+      : path === '/vouchers/monthly-totals' || path === '/leaderboard/monthly'
+        ? Promise.resolve({ data: [] })
+        : Promise.resolve({
+          data: [{ ...activeVoucher, expired: true, expiryDate: '2099-01-01T00:00:00Z' }]
+        }));
+    renderDashboard();
+
+    expect(await screen.findByText('Expirat')).toBeInTheDocument();
+    expect(document.querySelector('.wallet-available-count')).toHaveTextContent('0 bonuri disponibile');
+    expect(screen.getByRole('button', {
+      name: 'Afișează bonul de la Lidl, 10.50 RON'
+    })).toBeDisabled();
+  });
+
   it('opens the manual add modal from the summary card', async () => {
     renderDashboard();
 

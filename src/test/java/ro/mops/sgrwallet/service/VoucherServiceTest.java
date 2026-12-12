@@ -391,6 +391,41 @@ class VoucherServiceTest {
         verifyNoInteractions(businessStoreRepository);
     }
 
+    @Test
+    @DisplayName("US-09: Nu permite marcarea ca folosit a unui bon expirat")
+    void shouldRejectMarkingExpiredVoucherAsUsed() {
+        Voucher voucher = createVoucher(false);
+        voucher.setExpiryDate(Instant.parse("2026-03-14T23:59:59Z"));
+        when(voucherRepository.findByIdAndUserIdForUpdate(10L, 1L)).thenReturn(Optional.of(voucher));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> voucherService.markVoucherUsed(1L, 10L)
+        );
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        assertTrue(exception.getReason() != null && exception.getReason().toLowerCase().contains("expirat"));
+        verify(voucherRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("US-09: Raporteaza statusul expirat in lista bonurilor cand data expirarii a fost depasita")
+    void shouldFlagExpiredVoucherInUserVouchersResponse() {
+        Voucher expiredVoucher = createVoucher(false);
+        expiredVoucher.setExpiryDate(Instant.parse("2026-03-15T10:00:00Z"));
+        Voucher activeVoucher = createVoucher(false);
+        activeVoucher.setVoucherCode("SGR-ACTIVE");
+        activeVoucher.setExpiryDate(Instant.parse("2026-12-31T23:59:59Z"));
+        when(voucherRepository.findByUserIdOrderByAddedDateDesc(1L))
+                .thenReturn(List.of(expiredVoucher, activeVoucher));
+
+        List<VoucherResponse> responses = voucherService.getUserVouchers(1L);
+
+        assertEquals(2, responses.size());
+        assertTrue(responses.get(0).expired());
+        assertFalse(responses.get(1).expired());
+    }
+
     private Voucher createVoucher(boolean used) {
         Voucher voucher = new Voucher();
         voucher.setVoucherCode("SGR-123456");
