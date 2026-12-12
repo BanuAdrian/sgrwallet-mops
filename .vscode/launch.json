@@ -3,6 +3,16 @@
     "configurations": [
         {
             "type": "java",
+            "name": "Debug Spring Boot (backend only)",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "ro.mops.sgrwallet.SgrWalletApplication",
+            "projectName": "sgrwallet-mops",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        },
+        {
+            "type": "java",
             "name": "Debug Spring Boot + frontend",
             "request": "launch",
             "cwd": "${workspaceFolder}",
