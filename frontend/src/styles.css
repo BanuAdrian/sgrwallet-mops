@@ -1132,3 +1132,241 @@ p {
     font-size: 0.75rem;
   }
 }
+
+.manager-dashboard {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f8fafc 0%, #fff 58%, #ecfdf5 100%);
+  color: #1e293b;
+}
+
+.manager-header {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4.5rem;
+  padding: 0 max(1.5rem, calc((100% - 72rem) / 2));
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffffed;
+  box-shadow: 0 1px 5px #0f172a0b;
+  backdrop-filter: blur(12px);
+}
+
+.manager-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: #1e293b;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.manager-header-brand strong {
+  color: #059669;
+}
+
+.manager-brand-icon {
+  display: grid;
+  width: 2.45rem;
+  height: 2.45rem;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, #10b981, #0d9488);
+  box-shadow: 0 5px 12px #10b98130;
+}
+
+.manager-brand-icon svg {
+  width: 1.35rem;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.manager-account {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.manager-account > span {
+  overflow: hidden;
+  max-width: 14rem;
+  color: #64748b;
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manager-account button {
+  padding: 0.5rem 0.65rem;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.78rem;
+}
+
+.manager-account button:hover {
+  color: #047857;
+}
+
+.manager-content {
+  width: min(100% - 3rem, 72rem);
+  margin: 0 auto;
+  padding: 3rem 0;
+}
+
+.manager-welcome {
+  margin-bottom: 1.6rem;
+}
+
+.manager-eyebrow {
+  margin-bottom: 0.45rem;
+  color: #059669;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+
+.manager-welcome h1 {
+  margin: 0;
+  color: #1e293b;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+}
+
+.manager-welcome > p:last-child {
+  margin: 0.55rem 0 0;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.manager-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+  max-width: 54rem;
+}
+
+.manager-stat-card {
+  min-height: 14rem;
+  padding: 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 8px 26px #0f172a0d;
+}
+
+.manager-stat-icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  margin-bottom: 1.1rem;
+  border-radius: 0.8rem;
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.manager-stat-icon svg {
+  width: 1.45rem;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.manager-stat-card.recycled .manager-stat-icon {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.manager-stat-value {
+  margin: 0;
+  color: #1e293b;
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+
+.manager-stat-card h2 {
+  margin: 0.3rem 0 0;
+  color: #334155;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.manager-stat-note {
+  margin: 0.75rem 0 0;
+  color: #64748b;
+  font-size: 0.76rem;
+}
+
+.manager-state {
+  display: flex;
+  min-height: 15rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: #475569;
+}
+
+.manager-spinner {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid #d1fae5;
+  border-top-color: #059669;
+  border-radius: 50%;
+  animation: wallet-spin 800ms linear infinite;
+}
+
+.manager-error {
+  width: min(100%, 38rem);
+  margin: 2rem auto;
+}
+
+@media (max-width: 600px) {
+  .manager-header {
+    min-height: 4rem;
+    padding: 0 1rem;
+  }
+
+  .manager-account {
+    gap: 0.45rem;
+  }
+
+  .manager-account > span {
+    max-width: 9rem;
+    font-size: 0.68rem;
+  }
+
+  .manager-account button {
+    padding: 0.45rem 0.3rem;
+  }
+
+  .manager-content {
+    width: min(100% - 2rem, 72rem);
+    padding: 2rem 0;
+  }
+
+  .manager-stats-grid {
+    grid-template-columns: 1fr;
+    gap: 0.8rem;
+  }
+
+  .manager-stat-card {
+    min-height: 0;
+    padding: 1.15rem;
+  }
+
+  .manager-stat-icon {
+    width: 2.4rem;
+    height: 2.4rem;
+    margin-bottom: 0.8rem;
+  }
+}

@@ -18,6 +18,8 @@ public interface VoucherRepository extends JpaRepository<Voucher, Long> {
 
     List<Voucher> findByUserIdOrderByAddedDateDesc(Long userId);
 
+    List<Voucher> findByBusinessStoreId(Long businessStoreId);
+
     List<Voucher> findByUserIdAndAddedDateGreaterThanEqualAndAddedDateLessThanOrderByAddedDateAsc(
             Long userId,
             Instant startInclusive,
