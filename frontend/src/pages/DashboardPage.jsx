@@ -48,6 +48,7 @@ function DashboardPage() {
   const [scanPreview, setScanPreview] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [pendingVoucherId, setPendingVoucherId] = useState(null);
+  const [activeTab, setActiveTab] = useState('vouchers');
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
   const addModalCloseRef = useRef(null);
@@ -215,6 +216,25 @@ function DashboardPage() {
     navigate('/', { replace: true });
   };
 
+  const handleDashboardTabKeyDown = (event) => {
+    let nextTab;
+    if (event.key === 'ArrowRight') {
+      nextTab = activeTab === 'vouchers' ? 'statistics' : 'vouchers';
+    } else if (event.key === 'ArrowLeft') {
+      nextTab = activeTab === 'vouchers' ? 'statistics' : 'vouchers';
+    } else if (event.key === 'Home') {
+      nextTab = 'vouchers';
+    } else if (event.key === 'End') {
+      nextTab = 'statistics';
+    }
+
+    if (nextTab) {
+      event.preventDefault();
+      setActiveTab(nextTab);
+      document.getElementById(`wallet-tab-${nextTab}`)?.focus();
+    }
+  };
+
   const updateIssuedAt = (event) => {
     const issuedAt = event.target.value;
     setVoucher((previous) => ({
@@ -297,16 +317,41 @@ function DashboardPage() {
         <section className="wallet-welcome">
           <div>
             <p className="wallet-eyebrow">PORTOFEL SGR</p>
-            <h1>Bonurile tale</h1>
+            <h1>{activeTab === 'vouchers' ? 'Bonurile tale' : 'Statistici & Clasament'}</h1>
           </div>
         </section>
 
-        {(message || listError) && (
-          <div className="wallet-alerts" aria-live="polite">
-            {message && <p className="success">{message}</p>}
-            {listError && <p className="error">{listError}</p>}
-          </div>
-        )}
+        <div
+          className="wallet-dashboard-tabs"
+          role="tablist"
+          aria-label="Secțiuni dashboard"
+          onKeyDown={handleDashboardTabKeyDown}
+        >
+          <button
+            type="button"
+            id="wallet-tab-vouchers"
+            role="tab"
+            tabIndex={activeTab === 'vouchers' ? 0 : -1}
+            aria-selected={activeTab === 'vouchers'}
+            aria-controls="wallet-panel-vouchers"
+            className={`wallet-dashboard-tab ${activeTab === 'vouchers' ? 'active' : ''}`}
+            onClick={() => setActiveTab('vouchers')}
+          >
+            Bonuri
+          </button>
+          <button
+            type="button"
+            id="wallet-tab-statistics"
+            role="tab"
+            tabIndex={activeTab === 'statistics' ? 0 : -1}
+            aria-selected={activeTab === 'statistics'}
+            aria-controls="wallet-panel-statistics"
+            className={`wallet-dashboard-tab ${activeTab === 'statistics' ? 'active' : ''}`}
+            onClick={() => setActiveTab('statistics')}
+          >
+            Statistici &amp; Clasament
+          </button>
+        </div>
 
         <input
           ref={fileInputRef}
@@ -318,21 +363,43 @@ function DashboardPage() {
           aria-label="Selectează sau fotografiază bonul"
         />
 
-        <VoucherList
-          vouchers={vouchers}
-          onMarkUsed={markVoucherUsed}
-          onScanClick={openFilePicker}
-          onManualClick={openManualModal}
-          pendingVoucherId={pendingVoucherId}
-          totalAmount={voucherTotals.totalAmount}
-          totalSaved={voucherTotals.totalSaved}
-          storeTotals={voucherTotals.storeTotals}
-        />
+        <section
+          id="wallet-panel-vouchers"
+          role="tabpanel"
+          aria-labelledby="wallet-tab-vouchers"
+          hidden={activeTab !== 'vouchers'}
+        >
+          {(message || listError) && (
+            <div className="wallet-alerts" aria-live="polite">
+              {message && <p className="success">{message}</p>}
+              {listError && <p className="error">{listError}</p>}
+            </div>
+          )}
+          <VoucherList
+            vouchers={vouchers}
+            onMarkUsed={markVoucherUsed}
+            onScanClick={openFilePicker}
+            onManualClick={openManualModal}
+            pendingVoucherId={pendingVoucherId}
+            totalAmount={voucherTotals.totalAmount}
+            totalSaved={voucherTotals.totalSaved}
+            storeTotals={voucherTotals.storeTotals}
+          />
+        </section>
 
-        <Suspense fallback={<p>Se încarcă graficul lunar...</p>}>
-          <MonthlyVoucherChart totals={monthlyTotals} />
-        </Suspense>
-        <MonthlyLeaderboard entries={monthlyLeaderboard} />
+        <section
+          id="wallet-panel-statistics"
+          role="tabpanel"
+          aria-labelledby="wallet-tab-statistics"
+          hidden={activeTab !== 'statistics'}
+        >
+          <div className="wallet-statistics-grid">
+            <Suspense fallback={<p>Se încarcă graficul lunar...</p>}>
+              <MonthlyVoucherChart totals={monthlyTotals} />
+            </Suspense>
+            <MonthlyLeaderboard entries={monthlyLeaderboard} />
+          </div>
+        </section>
         {showAddModal && (
           <div
             className="wallet-modal-backdrop"

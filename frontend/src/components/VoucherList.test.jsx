@@ -65,15 +65,14 @@ describe('VoucherList filtering and sorting (US-07)', () => {
     cleanup();
   });
 
-  it('filters vouchers by status pills and updates visible count', () => {
+  it('filters vouchers by status pills without displaying a redundant result count', () => {
     renderVoucherList();
 
-    expect(screen.getByText('Afișate 4 din 4 bonuri')).toBeInTheDocument();
+    expect(screen.queryByText(/Afișate \d+ din \d+ bonuri/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Disponibile' }));
     const availableItems = within(screen.getByRole('list', { name: 'Lista bonurilor' })).getAllByRole('listitem');
     expect(availableItems).toHaveLength(2);
-    expect(screen.getByText('Afișate 2 din 4 bonuri')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Folosite' }));
     const usedItems = within(screen.getByRole('list', { name: 'Lista bonurilor' })).getAllByRole('listitem');
@@ -90,6 +89,7 @@ describe('VoucherList filtering and sorting (US-07)', () => {
   it('filters vouchers by store and search text', () => {
     renderVoucherList();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Filtre / Sortare' }));
     fireEvent.change(screen.getByLabelText('Filtrează după magazin'), {
       target: { value: 'Lidl' }
     });
@@ -106,6 +106,7 @@ describe('VoucherList filtering and sorting (US-07)', () => {
   it('sorts vouchers by amount descending and by earliest expiry date', () => {
     renderVoucherList();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Filtre / Sortare' }));
     fireEvent.change(screen.getByLabelText('Sortează bonurile'), {
       target: { value: 'AMOUNT_DESC' }
     });
@@ -130,6 +131,7 @@ describe('VoucherList filtering and sorting (US-07)', () => {
   it('shows filtered empty state and resets filters cleanly', () => {
     renderVoucherList();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Filtre / Sortare' }));
     fireEvent.change(screen.getByLabelText('Caută bon după magazin sau cod'), {
       target: { value: 'NU-EXISTA-999' }
     });
@@ -140,7 +142,17 @@ describe('VoucherList filtering and sorting (US-07)', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Resetează filtrele' })[0]);
 
     expect(within(screen.getByRole('list', { name: 'Lista bonurilor' })).getAllByRole('listitem')).toHaveLength(4);
-    expect(screen.getByText('Afișate 4 din 4 bonuri')).toBeInTheDocument();
+  });
+
+  it('collapses advanced controls while keeping status filters visible', () => {
+    renderVoucherList();
+
+    expect(screen.getByRole('button', { name: 'Disponibile' })).toBeVisible();
+    expect(screen.getByLabelText('Filtrează după magazin')).not.toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtre / Sortare' }));
+    expect(screen.getByLabelText('Filtrează după magazin')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtre / Sortare' }));
+    expect(screen.getByLabelText('Filtrează după magazin')).not.toBeVisible();
   });
 
   it('hides the filter toolbar when the user has no vouchers', () => {

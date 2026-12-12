@@ -45,7 +45,10 @@ function MonthlyVoucherChart({ totals }) {
 
   return (
     <section className="form-card monthly-voucher-chart">
-      <h2>Bonuri adăugate pe luni</h2>
+      <div>
+        <p className="wallet-eyebrow">Activitate</p>
+        <h2>Bonuri adăugate pe luni</h2>
+      </div>
       {totals.length === 0
         ? <p>Nu există date lunare pentru grafic.</p>
         : (
