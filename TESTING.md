@@ -89,6 +89,18 @@ US-06, US-09, US-12A, US-12B and US-13 implementations in Check-in 3.
 - Refreshing totals, chart and leaderboard after adding vouchers
 - Expiry date calculation from manually entered issue date
 
+**[`VoucherList.test.jsx`](frontend/src/components/VoucherList.test.jsx) (5 tests)**
+
+- US-07: Filtering vouchers by status pills (`Disponibile`, `Folosite`, `Expirate`) and updating visible counts
+- US-07: Filtering vouchers by store selector and search query (store name or barcode)
+- US-07: Sorting vouchers by value and expiry date
+- US-07: Filtered empty state and resetting active filters
+- US-07: Hiding the filter bar when the wallet has no vouchers
+
+**[`voucherFilters.test.js`](frontend/src/utils/voucherFilters.test.js) (7 tests)**
+
+- US-07: Voucher status classification, unique store extraction, combined filters, all sort modes, null expiry handling and date formatting
+
 ### OCR service (Python / pytest)
 
 **[`tests/test_extractor.py`](ocr-service/tests/test_extractor.py) (6 tests)**
