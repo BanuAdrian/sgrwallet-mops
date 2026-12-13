@@ -78,19 +78,19 @@ function VoucherList({
     <>
       <section className="wallet-summary-card" aria-label="Rezumat portofel">
         <div className="wallet-summary-top">
-          <div className="wallet-balance">
+          <div className="wallet-summary-metric wallet-balance">
             <span>Sold disponibil</span>
             <strong>{Number(totalAmount).toFixed(2)} <small>RON</small></strong>
+            <p className="wallet-available-count">
+              <strong>{availableCount}</strong>
+              {availableCount === 1 ? ' bon disponibil' : ' bonuri disponibile'}
+            </p>
           </div>
-          <p className="wallet-available-count">
-            <strong>{availableCount}</strong>
-            {availableCount === 1 ? ' bon disponibil' : ' bonuri disponibile'}
-          </p>
+          <div className="wallet-summary-metric wallet-total-saved">
+            <span>Total economisit</span>
+            <strong>{Number(totalSaved).toFixed(2)} <small>RON</small></strong>
+          </div>
         </div>
-
-        <p className="wallet-total-saved">
-          Total economisit: {Number(totalSaved).toFixed(2)} RON
-        </p>
 
         {storeTotals.length > 0 && (
           <div className="wallet-store-totals" aria-label="Totaluri active pe magazin">
@@ -127,8 +127,6 @@ function VoucherList({
           <VoucherFilters
             filters={filters}
             stores={stores}
-            filteredCount={visibleVouchers.length}
-            totalCount={vouchers.length}
             onChange={setFilters}
             onReset={resetFilters}
           />

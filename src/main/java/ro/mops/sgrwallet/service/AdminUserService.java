@@ -40,6 +40,10 @@ public class AdminUserService {
 
     @Transactional
     public AdminUserResponse toggleBlock(Long id, Long adminId) {
+        if (id.equals(adminId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Administratorul nu își poate bloca propriul cont.");
+        }
         User user = findUser(id);
         String previousStatus = user.getStatus().toUpperCase(Locale.ROOT);
         if ("ACTIVE".equalsIgnoreCase(user.getStatus())) {

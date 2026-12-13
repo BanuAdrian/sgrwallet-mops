@@ -78,6 +78,17 @@ class AdminUserServiceTest {
     }
 
     @Test
+    void administratorCannotBlockTheirOwnAccount() {
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> adminUserService.toggleBlock(9L, 9L));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(userRepository, never()).findById(any());
+        verify(auditLogRepository, never()).save(any(AuditLog.class));
+    }
+
+    @Test
     void approvingPendingManagerAssociatesItsExistingStoreAndActivatesTheAccount() {
         User user = new User("manager@example.com", "secret-hash", new Role("MANAGER"));
         User admin = new User("admin@example.com", "secret-hash", new Role("Admin"));

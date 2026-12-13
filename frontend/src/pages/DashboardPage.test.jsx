@@ -92,9 +92,21 @@ describe('DashboardPage voucher usage', () => {
 
     renderDashboard();
 
-    expect(await screen.findByText('Total economisit: 67.50 RON')).toBeInTheDocument();
+    expect(await screen.findByText('Total economisit')).toBeInTheDocument();
+    expect(document.querySelector('.wallet-total-saved strong')).toHaveTextContent('67.50 RON');
     expect(screen.getByText('Sold disponibil')).toBeInTheDocument();
     expect(document.querySelector('.wallet-balance strong')).toHaveTextContent('10.50 RON');
+  });
+
+  it('supports keyboard navigation between the dashboard tabs', () => {
+    renderDashboard();
+
+    const vouchersTab = screen.getByRole('tab', { name: 'Bonuri' });
+    const statisticsTab = screen.getByRole('tab', { name: 'Statistici & Clasament' });
+    fireEvent.keyDown(vouchersTab, { key: 'ArrowRight' });
+
+    expect(statisticsTab).toHaveAttribute('aria-selected', 'true');
+    expect(statisticsTab).toHaveFocus();
   });
 
   it('loads and displays monthly totals and the leaderboard', async () => {
@@ -121,6 +133,9 @@ describe('DashboardPage voucher usage', () => {
 
     renderDashboard();
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Statistici & Clasament' }));
+    expect(screen.getByRole('tabpanel', { name: 'Statistici & Clasament' })).toBeVisible();
+    expect(document.getElementById('wallet-panel-vouchers')).toHaveAttribute('hidden');
     expect(await screen.findByRole('heading', { name: 'Bonuri adăugate pe luni' }))
       .toBeInTheDocument();
     expect(await screen.findByRole('img', {
@@ -149,7 +164,8 @@ describe('DashboardPage voucher usage', () => {
     await waitFor(() => {
       expect(api.patch).toHaveBeenCalledWith('/vouchers/1/used');
       expect(document.querySelector('.wallet-balance strong')).toHaveTextContent('0.00 RON');
-      expect(screen.getByText('Total economisit: 10.50 RON')).toBeInTheDocument();
+      expect(screen.getByText('Total economisit')).toBeInTheDocument();
+      expect(document.querySelector('.wallet-total-saved strong')).toHaveTextContent('10.50 RON');
     });
     expect(api.get).toHaveBeenCalledWith('/vouchers/totals');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

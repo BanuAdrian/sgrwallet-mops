@@ -4,11 +4,18 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
 import ManagerRegistrationPage from './pages/ManagerRegistrationPage';
-import AdminUsersPage from './pages/AdminUsersPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
 import ManagerStatsPage from './pages/ManagerStatsPage';
 
 function ProtectedRoute({ children }) {
-  return localStorage.getItem('sgr_token') ? children : <Navigate to="/" replace />;
+  if (!localStorage.getItem('sgr_token')) {
+    return <Navigate to="/" replace />;
+  }
+  const role = localStorage.getItem('sgr_role')?.toUpperCase();
+  if (role === 'ADMIN') {
+    return <Navigate to="/admin" replace />;
+  }
+  return role === 'MANAGER' ? <Navigate to="/manager/statistics" replace /> : children;
 }
 
 function AdminRoute({ children }) {
@@ -41,7 +48,7 @@ function App() {
       <Route path="/register-manager" element={<ManagerRegistrationPage />} />
       <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
       <Route path="/manager/statistics" element={<ManagerRoute><ManagerStatsPage /></ManagerRoute>} />
-      <Route path="/admin/users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
+      <Route path="/admin/*" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
